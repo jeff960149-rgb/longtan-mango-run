@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f8f5e8" />
+    <meta
+      name="description"
+      content="騎上單車穿越雲林龍潭路，閃過對向汽機車與樹上落下的芒果。桌機與手機都能玩的原創 3D 體素街機遊戲。"
+    />
+    <title>MANGO RUN｜龍潭路：芒果危機</title>
+    <link rel="icon" type="image/png" href="./favicon.png" />
+    <script type="module" crossorigin src="./assets/index-7F8BMIwp.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DcbOh1AH.css">
+  </head>
+  <body data-state="menu">
+    <main id="home">
+      <header class="mast">
+        <div class="brand">
+          <canvas data-icon="mango" class="brand-fruit" aria-hidden="true"></canvas
+          ><span>LONGTAN<span class="brand-arcade">ARCADE</span></span>
+        </div>
+        <button class="sound-button" type="button" data-action="sound" aria-pressed="true">
+          <canvas data-icon="sound" aria-hidden="true"></canvas><span data-sound-text>音效開啟</span>
+        </button>
+      </header>
+      <div class="home-main">
+        <div class="menu-copy">
+          <div class="intro">
+            <div class="place">
+              <canvas data-icon="pin" aria-hidden="true"></canvas><span>雲林・斗六</span><i></i
+              ><span lang="en">LONGTAN RD.</span>
+            </div>
+            <h1 aria-label="MANGO RUN">
+              <canvas id="mango-word" aria-hidden="true"></canvas
+              ><span class="run-line"
+                ><canvas id="run-word" aria-hidden="true"></canvas><i class="speed-marks" aria-hidden="true"></i
+              ></span>
+            </h1>
+            <h2 class="subtitle">龍潭路<span>：</span>芒果危機</h2>
+            <p class="pitch">騎上單車，閃過對向汽機車，當心頭上的芒果！</p>
+          </div>
+          <div class="actions">
+            <button id="start" class="primary start-button" type="button" data-action="start">
+              <canvas data-icon="play" aria-hidden="true"></canvas><span>開始騎車</span><kbd>SPACE</kbd>
+            </button>
+            <div class="home-record">
+              <canvas data-icon="trophy" aria-hidden="true"></canvas><span>歷史最高分</span
+              ><strong data-best>00000</strong><small>分</small>
+            </div>
+          </div>
+        </div>
+        <figure class="art-frame" aria-label="龍潭路的體素街景模型，有騎單車的大學生、芒果樹與台式冰菓室">
+          <div id="menu-canvas"></div>
+          <div class="art-register" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        </figure>
+      </div>
+      <footer class="controls">
+        <div class="controls-name">
+          <canvas data-icon="keys" aria-hidden="true"></canvas><strong>操作指南</strong>
+        </div>
+        <div class="control-set desktop-control">
+          <span class="key-pair"><kbd>←</kbd><kbd>→</kbd></span
+          ><span class="or">或</span><span class="key-pair"><kbd>A</kbd><kbd>D</kbd></span
+          ><span>左右移動</span>
+        </div>
+        <div class="control-set desktop-control"><kbd>ESC</kbd><span>暫停</span></div>
+        <div class="control-set touch-control">
+          <canvas data-icon="touch" aria-hidden="true"></canvas><span>左右拖曳或點按兩側移動</span>
+        </div>
+      </footer>
+    </main>
+
+    <div id="ride-screen" hidden>
+      <div id="playfield" role="img" aria-label="龍潭路騎乘場景，用方向鍵或觸控閃避汽機車與落果"></div>
+      <div id="hud">
+        <div class="hud-score"><span>分數</span><strong id="score">00000</strong></div>
+        <div class="hud-info">
+          <span>最佳 <b data-best>00000</b></span
+          ><span>距離 <b id="distance">0</b> m<i class="hud-divider"></i><b id="speed">17</b> km/h</span>
+        </div>
+        <button class="square" type="button" data-action="pause" aria-label="暫停">
+          <canvas data-icon="pause" aria-hidden="true"></canvas>
+        </button>
+      </div>
+      <p id="ride-hint">左右拖曳或點按兩側移動</p>
+      <p id="milestone" role="status"></p>
+    </div>
+
+    <div id="overlay" hidden>
+      <section id="pause-panel" class="panel" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+        <div class="panel-kicker" lang="en">PAUSED</div>
+        <h2 id="pause-title">騎乘暫停</h2>
+        <div class="pause-distance">目前距離 <b id="pause-distance">0</b> 公尺</div>
+        <button class="primary" type="button" data-action="resume">
+          <canvas data-icon="play" aria-hidden="true"></canvas>繼續騎車
+        </button>
+        <div class="settings">
+          <button class="secondary" type="button" data-action="sound" aria-pressed="true">
+            <canvas data-icon="sound" aria-hidden="true"></canvas><span data-sound-text>音效開啟</span>
+          </button>
+          <button class="secondary" type="button" data-action="quality" aria-pressed="false">畫質・自動</button>
+        </div>
+        <button class="text-button" type="button" data-action="home">結束本趟並返回首頁</button>
+      </section>
+      <section id="over-panel" class="panel" role="dialog" aria-modal="true" aria-labelledby="over-title" hidden>
+        <div class="panel-kicker" lang="en">GAME OVER</div>
+        <h2 id="over-title">騎乘結束</h2>
+        <p id="cause"></p>
+        <div class="ticket">
+          <div class="ticket-main">
+            <span>本次分數</span><strong id="final-score">00000</strong><em id="new-record" hidden>新紀錄！</em>
+          </div>
+          <div class="ticket-row">
+            <span>騎乘距離</span><b><span id="final-distance">0</span> 公尺</b>
+          </div>
+          <div class="ticket-row">
+            <span>歷史最高分</span><b><span data-best>00000</span> 分</b>
+          </div>
+          <div class="ticket-row" id="rank-row" hidden><span>本趟稱號</span><b id="rank"></b></div>
+        </div>
+        <button id="retry" class="primary" type="button" data-action="start">
+          <canvas data-icon="restart" aria-hidden="true"></canvas>再騎一次
+        </button>
+        <div class="settings">
+          <button class="secondary" type="button" data-action="share">
+            <canvas data-icon="share" aria-hidden="true"></canvas>分享成績</button
+          ><button class="secondary" type="button" data-action="home">
+            <canvas data-icon="home" aria-hidden="true"></canvas>返回首頁
+          </button>
+        </div>
+        <div class="share-fallback" hidden>
+          <label for="share-text">長按或選取文字即可複製</label><textarea id="share-text" readonly></textarea>
+        </div>
+        <p id="share-status" role="status"></p>
+      </section>
+    </div>
+    <p id="notice" role="alert" hidden></p>
+    <noscript>請啟用 JavaScript 以遊玩 MANGO RUN。</noscript>
+  </body>
+</html>
