@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4efdf">
+  <meta name="description" content="帶著相機走訪雲科九景，掌鏡、按下快門，收藏校園神鵝的風景明信片。">
+  <title>雲科九景：神鵝搶鏡</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body data-screen="menu">
+  <header class="mast">
+    <div class="mast-inner">
+      <div class="identity">
+        <span class="brand-mark" aria-hidden="true"><i class="goose-mark"></i></span>
+        <div><b>雲科九景</b><small lang="en">CAMPUS POSTCARDS</small></div>
+      </div>
+      <nav class="mast-links" aria-label="遊戲導覽">
+        <button type="button" id="sound" aria-pressed="true">音效開啟</button>
+        <a href="../">回龍潭路</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="menu" class="screen" aria-labelledby="menu-title">
+      <div class="menu-layout split">
+        <div class="menu-lede">
+          <p class="eyebrow">雲科九景・校園攝影遊戲</p>
+          <h1 id="menu-title">神鵝<span>搶鏡</span></h1>
+          <p class="intro">畢業合照少了一隻鵝！追著牠拍遍雲科九景，集滿九張明信片，再回來拍大合照。</p>
+        </div>
+        <div class="postcard cover-card">
+          <figure class="postcard-face" aria-label="雲科校園風景明信片">
+            <canvas id="cover" width="640" height="400" aria-label="雲科校園風景與神鵝的插畫">雲科校園風景與神鵝的插畫</canvas>
+            <figcaption class="postcard-caption">
+              <div><b>雲林・斗六</b><span lang="en">DOULIU, TAIWAN</span></div>
+              <div class="postage" aria-hidden="true"><i class="post-lines"></i><i class="stamp"><i class="goose-mark"></i></i></div>
+            </figcaption>
+          </figure>
+        </div>
+        <div class="menu-actions">
+          <div class="button-row">
+            <button type="button" class="button primary camera-button" id="begin">開始取景</button>
+            <button type="button" class="button secondary album-button" id="open-album">我的相簿</button>
+          </div>
+          <p class="collection-progress"><i aria-hidden="true"></i><span id="progress">已收集 0 / 9 景・金牌 0 枚</span></p>
+        </div>
+      </div>
+      <div class="menu-guide">
+        <strong>取景操作</strong>
+        <span class="key-guide"><kbd>←</kbd><kbd>→</kbd><em>或</em><kbd>A</kbd><kbd>D</kbd><span>移動鏡頭</span></span>
+        <span class="key-guide"><kbd>SPACE</kbd><span>拍照</span></span>
+        <span class="touch-guide">拖曳畫面或按住左右鍵取景，輕點快門拍照。</span>
+      </div>
+    </section>
+
+    <section id="play" class="screen" aria-labelledby="site-name">
+      <div class="play-layout split">
+        <div class="mission-head">
+          <p class="eyebrow" id="station-count">取景任務</p>
+          <h1 class="view-title" id="site-name">校園取景</h1>
+          <p class="mission-task" id="site-task"></p>
+        </div>
+        <figure class="camera" aria-label="相機取景器與拍攝控制">
+          <figcaption class="camera-rail">
+            <span class="live-label"><i aria-hidden="true"></i>即時取景</span>
+            <span id="cue-label" role="status"></span>
+          </figcaption>
+          <div class="glass"><canvas id="finder" width="640" height="400" tabindex="0" aria-label="校園相機取景器。可拖曳或按住左右方向鍵移動，按空白鍵拍攝。" aria-describedby="site-task site-hint">校園相機取景器</canvas></div>
+          <div class="camera-deck">
+            <button type="button" id="left" class="pan left" aria-label="向左取景，按住可連續移動">左移</button>
+            <button type="button" id="shutter" aria-label="按下快門拍照">快門</button>
+            <button type="button" id="right" class="pan right" aria-label="向右取景，按住可連續移動">右移</button>
+          </div>
+        </figure>
+        <div class="mission-help">
+          <div class="note"><b>拍攝提示</b><p id="site-hint"></p></div>
+          <p class="play-guide key-guide"><span><kbd>←</kbd><kbd>→</kbd> 或 <kbd>A</kbd><kbd>D</kbd> 取景</span><span><kbd>SPACE</kbd> 拍照</span></p>
+          <p class="play-guide touch-guide">拖曳畫面或按住左右鍵取景，輕點快門拍照。</p>
+          <button type="button" id="play-home" class="text-button">回遊戲首頁</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="result" class="screen" aria-labelledby="result-name">
+      <div class="result-layout split">
+        <div class="result-intro">
+          <p class="eyebrow">本次拍攝</p>
+          <h1 class="view-title" id="result-name">風景明信片</h1>
+          <div class="grade-row"><span id="award" class="award">拍攝評等</span><span class="score-label">得分</span><strong id="score">0</strong></div>
+        </div>
+        <div class="result-photo">
+          <div class="postcard print-card">
+            <figure class="postcard-face">
+              <canvas id="print" width="640" height="400" aria-label="本次拍攝的校園風景照">本次拍攝的照片</canvas>
+              <figcaption class="postcard-caption">
+                <div><b>雲科風景明信片</b><span lang="en">YUNLIN, TAIWAN</span></div>
+                <div class="postage" aria-hidden="true"><i class="post-lines"></i><i class="stamp"><i class="goose-mark"></i></i></div>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="photo-tools">
+            <button type="button" class="text-button" id="replay">慢動作回放</button>
+            <button type="button" class="text-button" id="download">下載明信片</button>
+          </div>
+          <p class="shot-status" id="shot-status" role="status"></p>
+        </div>
+        <div class="result-actions">
+          <p id="tip" class="result-tip"></p>
+          <div class="button-row"><button type="button" class="button primary" id="next">前往下一景</button><button type="button" class="button secondary" id="retry">再拍一次</button></div>
+          <div class="result-nav"><button type="button" id="result-album" class="text-button">查看相簿</button><button type="button" id="result-home" class="text-button">回遊戲首頁</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="album" class="screen" aria-labelledby="album-title">
+      <div class="album-heading">
+        <div><p class="eyebrow">雲科九景</p><h1 id="album-title" class="view-title">我的校園相簿</h1><p id="album-progress">已收集 0 / 9 景</p></div>
+        <button id="album-home" type="button" class="button secondary">回遊戲首頁</button>
+      </div>
+      <div id="album-grid" class="album-grid" aria-label="九個景點的拍攝收藏"></div>
+    </section>
+  </main>
+
+  <noscript>請啟用 JavaScript 以遊玩《雲科九景：神鵝搶鏡》。</noscript>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
