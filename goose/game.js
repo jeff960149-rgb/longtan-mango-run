@@ -15,7 +15,7 @@ export const sites = [
 
 const cycles = [
   // Seconds per loop, first pose, lateral travel, path phase, ground height, lift, timing window.
-  [4.80, 1.12, 103, .04, 280, 4, 1.24], [4.60, 1.44, 113, .48, 279, 6, 1.10],
+  [4.80, 1.72, 103, .04, 280, 4, 1.24], [4.60, 1.44, 113, .48, 279, 6, 1.10],
   [4.50, 1.54, 140, -.62, 286, 13, 1.03], [4.20, 1.64, 112, .51, 288, 29, 1.04],
   [4.55, 1.42, 130, -.72, 284, 14, .99], [5.20, 1.79, 117, .61, 280, 5, 1.02],
   [4.45, 1.55, 130, -.55, 282, 12, .99], [5.00, 1.72, 124, .61, 284, 7, .98],
@@ -91,7 +91,7 @@ export function scoreShot(siteIndex, t, aimX) {
   const medal = score >= 89 ? 'gold' : score >= 65 ? 'silver' : score >= 37 ? 'bronze' : 'miss'
   let tip
   if (medal === 'gold') tip = index === 9 ? '帽子、笑容與神鵝的翅尖，都趕上了這一拍！' : '動作和構圖都抓到了，這張值得放大！'
-  else if (distance > 29) tip = dx > 0 ? '把取景框往左移一點，讓神鵝留在四個框角之間。' : '把取景框往右移一點，讓神鵝留在四個框角之間。'
+  else if (distance > 22) tip = dx > 0 ? '把取景框往左移一點，讓神鵝留在四個框角之間。' : '把取景框往右移一點，讓神鵝留在四個框角之間。'
   else if (target.delta < 0) tip = '對準了！這張早了一點，等牠把動作做滿再拍。'
   else tip = '對準了！動作已經收回，下次在亮起的第一拍按快門。'
   return { score, medal, tip }
@@ -143,23 +143,24 @@ function pixelLine(g, color, x0, y0, x1, y1, width = 1) {
   }
 }
 
-function gooseSprite(ctx, stage, stride, wet, graduation, singing) {
-  const key = [stage, stride, +wet, +graduation, +singing].join('/')
+function gooseSprite(ctx, stage, stride, index) {
+  const wet = index === 0 || index === 5, singing = index === 1 || index === 4
+  const key = [stage, stride, index].join('/')
   if (sprites.has(key)) return sprites.get(key)
   const art = canvasFor(ctx, 56, 50), g = art.getContext('2d'), c = plumage
   const form = (color, points) => shape(g, color, points)
   const rect = (color, x, y, w, h) => box(g, color, x, y, w, h)
   if (!wet) {
     for (const [base, sign, near] of [[17, -1, false], [25, 1, true]]) {
-      const step = stage === 3 ? sign * 3 : (stride ? 1 : -1) * sign * 2
-      const bottom = 42 + (stage === 3 && !near ? -2 : 0)
+      const step = stage === 3 ? sign * (index === 2 || index === 4 ? 6 : 3) : (stride ? 1 : -1) * sign * 2
+      const bottom = 42 + (stage === 3 && !near ? -2 : 0) - (index === 3 && stage >= 2 ? 3 : 0)
       const foot = base + step
       pixelLine(g, c.mouth, base, 35, foot, bottom, 2)
       form(near ? c.mouth : '#a86b45', [[foot-2,bottom],[foot+1,bottom-1],[foot+5,bottom],[foot+7,bottom],[foot+7,bottom+2],[foot-2,bottom+2]])
       rect(near ? c.beak : c.foot, foot-1, bottom, 7, 1)
     }
   }
-  if (stage >= 2) {
+  if (stage >= 2 && index !== 5 && index !== 8) {
     const raise = stage === 3 ? 0 : 4
     g.save(); g.translate(0, raise)
     form(c.outline, [[24,27],[24,20],[26,14],[28,7],[30,5],[31,12],[34,8],[34,16],[37,13],[36,20],[31,26]])
@@ -171,8 +172,8 @@ function gooseSprite(ctx, stage, stride, wet, graduation, singing) {
   form(c.cream, [[5,24],[11,26],[17,24],[23,23],[31,24],[34,21],[37,23],[37,28],[33,32],[28,35],[19,36],[13,34],[9,31],[7,27]])
   form(c.white, [[6,24],[13,26],[20,24],[28,24],[31,25],[29,27],[18,27],[11,29]])
   // The raised neck and wide, flat bill distinguish the campus goose from a duckling.
-  const hy = stage >= 2 ? -2 : stage === 1 ? 0 : 2
-  const hx = stage === 0 && wet ? 1 : 0
+  const hy = stage >= 2 ? (singing ? -3 : -2) : stage === 1 ? 0 : 2
+  const hx = stage >= 2 && (index === 5 || index === 8) ? 2 : stage === 0 && wet ? 1 : 0
   form(c.outline, [[28,28],[29,25],[31,23],[31,19],[30+hx,15+hy],[30+hx,10+hy],[34+hx,7+hy],[40+hx,7+hy],[43+hx,10+hy],[44+hx,14+hy],[42+hx,17+hy],[37+hx,18+hy],[36,21],[38,25],[39,29],[36,33],[32,33]])
   form(c.lightShade, [[29,28],[32,23],[32,19],[31+hx,15+hy],[32+hx,10+hy],[35+hx,8+hy],[40+hx,8+hy],[43+hx,11+hy],[43+hx,15+hy],[40+hx,17+hy],[36+hx,17+hy],[35,21],[37,26],[38,29],[35,32],[31,33]])
   form(c.white, [[32,28],[34,24],[33,19],[32+hx,14+hy],[33+hx,10+hy],[36+hx,8+hy],[40+hx,8+hy],[42+hx,11+hy],[43+hx,14+hy],[40+hx,16+hy],[36+hx,16+hy],[34,21],[36,26],[37,29],[34,32],[31,32]])
@@ -194,12 +195,20 @@ function gooseSprite(ctx, stage, stride, wet, graduation, singing) {
   }
   form(c.ribbon, [[31,20],[36,19],[37,21],[33,22],[31,26],[28,26],[31,22]])
   rect(c.ribbonLight, 32, 20, 4, 1)
-  if (stage <= 1) {
+  if (stage <= 1 || index === 5) {
     const a = stage === 1 ? -2 : 0
     form(c.shade, [[8,27+a],[15,28+a],[20,26],[26,25],[29,27],[27,31],[22,34],[18,34],[13,32],[10,30]])
     form(c.lightShade, [[9,27+a],[16,29+a],[22,26],[27,26],[28,28],[25,31],[20,32],[16,31]])
     form(c.white, [[10,27+a],[16,28+a],[22,26],[26,26],[26,28],[22,29],[16,30]])
     rect(c.shade, 15, 31, 4, 1); rect(c.shade, 20, 31, 3, 1)
+  } else if (index === 8) {
+    form(c.outline, [[11,28],[17,28],[23,27],[30,24],[36,20],[38,20],[37,23],[36,25],[39,23],[39,26],[35,30],[28,33],[21,34],[15,32]])
+    form(c.lightShade, [[13,29],[21,29],[28,25],[36,22],[34,26],[37,25],[36,28],[29,32],[22,33],[17,31]])
+    form(c.white, [[13,28],[21,28],[28,25],[36,22],[33,27],[28,30],[21,31]])
+  } else if (index === 2 || index === 4) {
+    form(c.outline, [[27,26],[21,24],[13,22],[5,19],[2,16],[1,17],[3,22],[7,25],[2,23],[1,25],[6,29],[14,32],[21,33],[27,30]])
+    form(c.lightShade, [[26,26],[20,25],[12,23],[4,20],[7,24],[12,27],[4,25],[8,29],[15,31],[21,32],[26,29]])
+    form(c.white, [[25,26],[19,25],[12,23],[5,20],[10,25],[17,28],[22,29]])
   } else {
     const folded = stage === 2 ? 5 : 0
     const wing = points => points.map(([x,y]) => [x, y < 24 ? y + folded : y])
@@ -208,7 +217,7 @@ function gooseSprite(ctx, stage, stride, wet, graduation, singing) {
     form(c.white, wing([[25,26],[21,23],[16,18],[11,7],[12,13],[15,20],[7,12],[8,17],[13,24],[7,20],[10,25],[16,29],[21,30],[24,29]]))
     pixelLine(g,c.shade,15,21+folded,20,26); pixelLine(g,c.shade,11,24+Math.floor(folded/2),16,28)
   }
-  if (graduation) {
+  if (index === 9) {
     const hatY = 6 + hy
     form('#2c414b', [[29,hatY],[36,hatY-4],[43,hatY-4],[49,hatY],[40,hatY+3],[35,hatY+3]])
     form('#466170', [[30,hatY],[37,hatY-3],[43,hatY-3],[47,hatY],[39,hatY+2]])
@@ -220,7 +229,7 @@ function gooseSprite(ctx, stage, stride, wet, graduation, singing) {
 }
 
 function drawGoose(ctx, a, index) {
-  const sprite = gooseSprite(ctx, a.stage, a.step > 0, a.wet, index === 9, index === 1 || index === 4)
+  const sprite = gooseSprite(ctx, a.stage, a.step > 0, index)
   ctx.save()
   if (a.wet) {
     ctx.beginPath(); ctx.rect(a.x-73, a.y-95, 146, a.ground + 25 - a.y + 95); ctx.clip()
@@ -341,10 +350,15 @@ function graduationGroup(g, a) {
     const wave = Math.min(1, a.quality*1.12 + a.fake * (i === 2 ? .58 : .22))
     graduate(g,a.x + offset, a.ground - 8 - (i % 2)*6 - a.quality*3,alumni[i],wave,i % 2 === 0)
   })
-  const y = a.ground - 33 - 72*a.quality - 9*a.fake, x = a.x + 84 - 62*a.quality - 4*a.fake
+  const y = a.ground - 33 - 88*a.quality - 9*a.fake, x = a.x + 84 - 37*a.quality - 4*a.fake
+  shape(g,'#e9d69f',[[x-18,y],[x-1,y-9],[x+16,y-3],[x+3,y+7],[x-6,y+6]])
   shape(g,'#304a55',[[x-15,y],[x-1,y-7],[x+14,y-2],[x+2,y+5],[x-4,y+4]])
   shape(g,'#527380',[[x-12,y],[x,y-5],[x+11,y-2],[x+1,y+2]])
   pixelLine(g,'#dfb25c',x+9,y-2,x+13,y+6,2); box(g,'#f0bd5e',x+12,y+6,4,4)
+  if (a.quality>.45) {
+    pixelLine(g,'#e6bd73',x+3,y+9,x+5,y+15,2)
+    pixelLine(g,'#fbdf95',x+9,y+13,x+11,y+17)
+  }
 }
 
 function airborneCue(g, index, a) {
@@ -383,10 +397,10 @@ function airborneCue(g, index, a) {
     pixelLine(g,'#f5d28a',kx-9,ky-1,kx+8,ky-1)
   } else if (index === 5) {
     const ox = bx + d*(6+35*(1-q)), oy = by - 2 - (1-q)*18 + Math.sin(a.angle*4)*2
-    const wings = Math.sin(a.angle*18) > 0 ? 2 : 4
-    pixelLine(g,'#7ab7bc',ox-4,oy,ox-8,oy-wings,2); pixelLine(g,'#9bcacc',ox+2,oy,ox+7,oy-wings,2)
-    pixelLine(g,'#a5d1cd',ox-4,oy,ox-7,oy+wings,2); pixelLine(g,'#a5d1cd',ox+2,oy,ox+5,oy+wings,2)
-    box(g,'#3e697a',ox-6,oy,12,2); box(g,'#53899c',ox+3*d,oy-1,4,3)
+    const wings = Math.sin(a.angle*18) > 0 ? 4 : 6
+    pixelLine(g,'#b2dcd3',ox-3,oy,ox-10,oy-wings,3); pixelLine(g,'#bde4db',ox+2,oy,ox+9,oy-wings,2)
+    pixelLine(g,'#87c6c7',ox-3,oy,ox-9,oy+wings,2); pixelLine(g,'#a5d1cd',ox+2,oy,ox+7,oy+wings,2)
+    box(g,'#365f73',ox-7,oy,15,2); box(g,'#5c9ab1',ox+4*d,oy-1,4,4)
   } else if (index === 6) {
     for (const sign of [-1,1]) {
       const ox=x+sign*(14+53*(1-q)), oy=y-57-sign*3-10*(1-q)+Math.sin(a.angle*3)*3
@@ -445,6 +459,7 @@ export function paint(ctx, siteIndex, t, aimX, { guides = true } = {}) {
   const zoom = 1.18
   ctx.save()
   ctx.beginPath(); ctx.rect(0,0,640,400); ctx.clip()
+  ctx.clearRect(0,0,640,400)
   ctx.imageSmoothingEnabled = false
   ctx.save()
   // Zoom around the focus point: pointer coordinates equal finder coordinates, and both views have the same crop.
