@@ -811,6 +811,94 @@
     box(ctx,-10,-5.8,20,1.2,'#d8cab4');box(ctx,-5.6,-7.9,11.2,2.4,'#364952');
     box(ctx,-2.15,-6.7,4.3,1.9,'#eee5c4');box(ctx,-11.7,-13.5,2.1,1.2,dark);box(ctx,9.6,-13.5,2.1,1.2,dark);
   }
+  function parkedTruck(c,item,time) {
+    // Keep both axles planted on the same road heading, even as the rider
+    // steers past the rear doors and the cab comes into view.
+    const route=road(item.s), origin=c.toCam(point(item.s,item.x*laneWidth));
+    const cos=route.dx*c.dx+route.dy*c.dy, sin=route.dx*c.dy-route.dy*c.dx;
+    const eyeX=-origin[0]*cos+origin[1]*sin, eyeS=-origin[0]*sin-origin[1]*cos;
+    const close=origin[1]<64;
+    function face(vertices,ink) {
+      c.rawQuad(vertices.map(([x,s,z])=>[origin[0]+x*cos+s*sin,origin[1]-x*sin+s*cos,z]),ink);
+    }
+    function end(s,x1,x2,z1,z2,ink) {
+      face([[x1,s,z1],[x2,s,z1],[x2,s,z2],[x1,s,z2]],ink);
+    }
+    function flank(x,s1,s2,z1,z2,ink) {
+      face([[x,s1,z1],[x,s2,z1],[x,s2,z2],[x,s1,z2]],ink);
+    }
+    function block(x1,x2,s1,s2,z1,z2,side,top,ends) {
+      if(eyeX<x1)flank(x1,s1,s2,z1,z2,side);
+      if(eyeX>x2)flank(x2,s1,s2,z1,z2,side);
+      if(eyeS<s1)end(s1,x1,x2,z1,z2,ends);
+      if(eyeS>s2)end(s2,x1,x2,z1,z2,ends);
+      face([[x1,s1,z2],[x1,s2,z2],[x2,s2,z2],[x2,s1,z2]],top);
+    }
+    face([[-.98,-2.70,.015],[1.19,-2.80,.015],[1.40,2.56,.015],[.90,2.95,.015],[-.90,2.70,.015]],'rgba(34,44,43,.28)');
+    block(-.70,.70,-2.49,2.54,.43,.80,'#34474e','#51636a','#39494d');
+    for(const axle of [1.85,-1.65]){
+      for(const dir of [-1,1]){
+        const x=dir*.82;
+        block(x-.14,x+.14,axle-.29,axle+.29,.045,.69,'#334046','#3e4b4d','#28373b');
+        if(!close||Math.abs(eyeX)<.98||Math.sign(eyeX)!==dir)continue;
+        const edge=dir*.967;
+        face([[-.30,.19],[-.16,.05],[.16,.05],[.30,.19],[.30,.49],[.16,.65],[-.16,.65],[-.30,.49]]
+          .map(([s,z])=>[edge,axle+s,z]),'#29393e');
+        flank(edge,axle-.14,axle+.14,.22,.48,'#93a6a5');
+        flank(edge,axle-.07,axle+.07,.29,.42,'#4c6269');
+      }
+    }
+    // Blue cab-over delivery truck with a broad metal box and a dark chassis.
+    block(-.91,.91,1.08,2.74,.68,1.40,'#287598','#5094a6','#3984a1');
+    block(-.86,.86,1.24,2.62,1.39,2.11,'#3184a2','#8fc8c9','#4999b0');
+    const cabSide=Math.sign(eyeX)*.86;
+    if(Math.abs(eyeX)>.86){
+      flank(cabSide,1.38,2.49,1.56,2.01,'#253f4c');
+      flank(cabSide,1.44,2.40,1.69,1.96,'#729fa8');
+      flank(cabSide,1.36,1.58,1.41,1.45,'#dbe0cd');
+    }
+    if(eyeS>2.62)end(2.62,-.76,.76,1.56,2.01,'#486776');
+    block(-1.02,1.02,-2.62,1.13,.69,.91,'#235d7c','#447e93','#2e6c88');
+    const rear=-2.61;
+    block(-1,1,rear,1.12,.91,2.68,'#b4c1bc','#e6e5d5','#82918c');
+    if(Math.abs(eyeX)>1){
+      const wall=Math.sign(eyeX);
+      flank(wall,-2.59,1.10,.93,1.03,'#849290');
+      flank(wall,-2.59,1.10,2.59,2.66,'#d7ddd1');
+      if(close)for(const rib of [-2.45,-1.68,-.84,0,.98])flank(wall,rib,rib+.043,1.04,2.59,'#92a49f');
+    }
+    if(eyeS>=rear)return;
+    // Twin swing doors, locking rods and the Taiwan-style striped underride bar.
+    end(rear,-.95,-.021,.98,2.61,'#e3e2ce');
+    end(rear,.021,.95,.98,2.61,'#d7dac8');
+    for(const dir of [-1,1]){
+      const rod=dir*.40;
+      end(rear,rod-.026,rod+.026,1.03,2.54,'#687c7b');
+      if(close){
+        end(rear,rod-.075,rod+.075,1.07,1.13,'#a0aaa1');
+        end(rear,rod-.075,rod+.075,2.46,2.51,'#a0aaa1');
+        end(rear,rod-.13,rod+.13,1.28,1.32,'#53676a');
+        for(const h of [1.26,2.30])end(rear,dir*.88-.07,dir*.88+.07,h,h+.06,'#94a49b');
+      }
+    }
+    face([[-.83,rear,1.82],[-.64,rear,2.15],[-.45,rear,1.82]],'#b94c38');
+    face([[-.75,rear,1.87],[-.64,rear,2.05],[-.54,rear,1.87]],'#f2bd6a');
+    end(-2.68,-1.00,1.00,.64,.83,'#304b58');
+    const lit=(time+item.s*.03)%.88<.43;
+    for(const dir of [-1,1]){
+      const lamp=dir*.80;
+      end(-2.69,lamp-.12,lamp+.12,.67,.81,'#c64f3e');
+      const indicator=dir*.94;
+      if(lit)end(-2.69,indicator-.09,indicator+.09,.66,.83,'#ffc34b');
+      end(-2.69,indicator-.06,indicator+.06,.69,.80,lit?'#fff0a3':'#b9793e');
+    }
+    end(-2.69,-.23,.23,.67,.78,'#e8e5cd');
+    for(const x of [-.58,.50])end(-2.68,x,x+.08,.52,.65,'#42545b');
+    end(-2.72,-.89,.89,.43,.54,'#e8b04f');
+    for(const x of [-.82,-.48,-.14,.20,.54]){
+      face([[x,-2.72,.43],[x+.14,-2.72,.43],[x+.23,-2.72,.54],[x+.09,-2.72,.54]],'#484a42');
+    }
+  }
   function scooter(ctx) {
     box(ctx,-1.5,-7,3,7,'#34404b');box(ctx,-.8,-3.5,.6,3,'#777779');
     polygon(ctx,[[-4.4,-5],[-5.2,-11],[-4,-15],[4,-15],[5,-10],[4,-5]],'#8a5357');
@@ -921,7 +1009,7 @@
     }
     add({},'rider',c.d,(frame.x||0)*laneWidth);
     queue.sort((a,b)=>b.depth-a.depth);
-    for(const obj of queue) {if(obj.b)paintBuilding(c,obj.b);else if(obj.block)frontage(c,obj.block);else if(obj.shed)scooterShelter(c,obj.shed);else sprite(c,obj.p,obj.kind,frame,obj.item);}
+    for(const obj of queue) {if(obj.b)paintBuilding(c,obj.b);else if(obj.block)frontage(c,obj.block);else if(obj.shed)scooterShelter(c,obj.shed);else if(obj.kind==='truck')parkedTruck(c,obj.item,frame.time);else sprite(c,obj.p,obj.kind,frame,obj.item);}
     if(frame.hit>0){
       ctx.fillStyle='rgba(217,80,59,'+Math.min(.14,frame.hit*.14)+')';ctx.fillRect(0,0,c.w,c.h);
     }

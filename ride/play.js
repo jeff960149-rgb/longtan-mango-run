@@ -69,15 +69,22 @@
     // A row uses at most two lanes. Even the final rows are separated by
     // at least 1.9 seconds at full speed, with a full lane open throughout.
     const path = [1, 2, 1, 0, 0, 1, 2, 1, 0, 1, 2, 2];
+    let truckRow = Math.floor(Math.random() * 2);
     for (let meter = 76, row = 0; meter < scene.length - 18; row++) {
       const safe = path[row % path.length];
       const vehicleLane = (safe + (row % 2 ? 2 : 1)) % 3;
       const fruitLane = 3 - safe - vehicleLane;
       const mixed = meter > scene.length * 0.55 || (meter > 200 && row % 2 === 0);
-      if (mixed || row % 3 !== 1) {
+      const hasMango = mixed || row % 3 === 1;
+      if (row === truckRow && meter < scene.length - 55) {
+        // One curb per encounter. Leave the fruit visible and the third lane clear.
+        const curb = hasMango && fruitLane !== 1 ? 2 - fruitLane : (Math.random() < 0.5 ? 0 : 2);
+        add('truck', meter, lanes[curb]);
+        truckRow += 3 + Math.floor(Math.random() * 3);
+      } else if (mixed || row % 3 !== 1) {
         add(row % 3 === 0 ? 'car' : 'scooter', meter, lanes[vehicleLane]);
       }
-      if (mixed || row % 3 === 1) add('mango', meter, lanes[fruitLane]);
+      if (hasMango) add('mango', meter, lanes[fruitLane]);
       meter += 49 - 10 * (meter / scene.length);
     }
     for (const stop of scene.stops) add('stamp', stop.s, 0, stop.name);
@@ -265,6 +272,14 @@
         chirp([392, 523, 659], 0.09);
       } else if (item.kind === 'mango') {
         handleMango(item);
+      } else if (item.kind === 'truck') {
+        // The parked body is 5.5 m long and 2 m wide. Include the rider's footprint.
+        const gap = item.s - run.distance;
+        if (gap < -8) item.active = false;
+        if (!item.struck && Math.abs(gap) <= 3 && Math.abs(run.x - item.x) <= 0.50) {
+          item.struck = true;
+          damage('撞上違停卡車');
+        }
       } else {
         // Oncoming vehicles move toward their assigned encounter point.
         item.s = item.meet + 0.28 * (item.meet - run.distance);
@@ -435,6 +450,7 @@
     preview = {distance: previewStart, x: 0, steerLean: 0, speed: 7.5, time: 0, round: 1, nextRound: 2, phase: 'menu', hit: 0, objects: [
       {kind: 'mango', s: previewStart + 9, x: lanes[0]}, {kind: 'mango', s: previewStart + 35, x: lanes[2]},
       {kind: 'mango', s: previewStart + 61, x: lanes[0]}, {kind: 'scooter', s: previewStart + 26, x: lanes[0], active: true},
+      {kind: 'truck', s: previewStart + 46, x: lanes[0], active: true},
       {kind: 'car', s: previewStart + 57, x: lanes[2], active: true}
     ]};
     canvas.style.touchAction = 'none';
