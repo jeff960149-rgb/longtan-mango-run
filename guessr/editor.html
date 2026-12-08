@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#102e37">
+  <title>座標編輯器｜YunTech Guessr</title>
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/map.css">
+  <link rel="stylesheet" href="./css/editor.css">
+</head>
+<body class="editor-page">
+  <header class="ed-header">
+    <div class="ed-header-inner">
+      <a class="ed-brand" href="./index.html">
+        <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M16 29s9-9.1 9-16a9 9 0 1 0-18 0c0 6.9 9 16 9 16Z"/><circle cx="16" cy="13" r="3.3"/></svg>
+        <strong>YunTech <span>Guessr</span></strong>
+      </a>
+      <a class="ed-back" href="./index.html">← 返回遊戲</a>
+    </div>
+  </header>
+  <main class="ed-main">
+    <div class="ed-intro">
+      <div><h1>座標編輯器</h1><p>選一個景點，在地圖上標出位置，完成後匯出題庫。</p></div>
+      <div class="ed-toolbar">
+        <button type="button" id="import-trigger" class="ed-btn ed-secondary">匯入 JSON</button>
+        <input id="import-file" type="file" accept=".json,application/json" hidden>
+        <button type="button" id="export-json" class="ed-btn ed-primary" disabled>匯出 JSON ↓</button>
+      </div>
+    </div>
+    <p id="editor-message" role="status" aria-live="polite" class="ed-message">正在載入題庫…</p>
+    <div class="ed-workspace" id="workspace" hidden>
+      <aside class="ed-card ed-rail">
+        <div class="ed-card-head"><h2>九景題庫</h2><span class="ed-count" id="point-count"></span></div>
+        <nav id="spot-list" aria-label="選擇編輯景點"></nav>
+        <label class="ed-mobile-picker">編輯景點<select id="spot-select"></select></label>
+      </aside>
+      <div class="ed-map-column">
+        <section class="ed-card">
+          <div class="ed-card-head"><h2>地圖定位</h2><span id="map-status" class="ed-label"></span></div>
+          <div id="editor-map" aria-label="景點座標地圖"></div>
+          <div class="ed-fields ed-map-fields">
+            <p class="ed-instruction">點地圖放釘；也可輸入座標。左上角為 (0, 0)，右下角為 (1, 1)。</p>
+            <div class="ed-xy">
+              <label>水平 X<input id="coord-x" type="number" min="0" max="1" step="any" inputmode="decimal" placeholder="0.00000"></label>
+              <label>垂直 Y<input id="coord-y" type="number" min="0" max="1" step="any" inputmode="decimal" placeholder="0.00000"></label>
+            </div>
+            <div class="ed-pair">
+              <label>定位狀態<select id="position-kind"><option value="test">測試定位</option><option value="reference">已依來源核對</option></select></label>
+              <label>定位依據<input id="position-source" type="text" placeholder="例如校方地圖名稱、圖號或網址"></label>
+            </div>
+          </div>
+        </section>
+        <details class="ed-card ed-details" id="map-settings">
+          <summary>校園底圖設定</summary>
+          <div class="ed-fields">
+            <label>底圖名稱<input id="map-label" type="text"></label>
+            <label>底圖相對路徑<input id="map-path" type="text" spellcheck="false" placeholder="assets/map.svg"></label>
+            <label>更換本機底圖<input id="map-file" type="file" accept="image/*"></label>
+            <p class="ed-help">換底圖會清除九景座標，請依新圖重新標記。</p>
+            <div class="ed-pair">
+              <label>底圖類型<select id="map-kind"><option value="reference">參考地圖</option><option value="test">測試底圖</option></select></label>
+              <label>圖片尺寸<output id="map-dimensions"></output></label>
+            </div>
+            <label>底圖來源<input id="map-source" type="text" placeholder="資料名稱或網址"></label>
+            <label>地圖署名<input id="map-credit" type="text" placeholder="作者及使用條款"></label>
+          </div>
+        </details>
+      </div>
+      <section class="ed-card ed-photo-card">
+        <div class="ed-card-head"><h2>照片與解答</h2></div>
+        <div class="ed-photo-frame"><img id="photo-preview" alt=""><span id="photo-error" hidden>照片預覽無法載入</span></div>
+        <div class="ed-fields">
+          <label>景點名稱<input id="spot-name" maxlength="80" type="text"></label>
+          <label>景點介紹<textarea id="spot-description" rows="3"></textarea></label>
+          <label>載入本機照片<input id="photo-file" type="file" accept="image/*"></label>
+          <label>照片相對路徑<input id="photo-path" type="text" spellcheck="false" placeholder="assets/photos/lake.jpg"></label>
+          <label>照片類型<select id="photo-kind"><option value="real">真實校園照片</option><option value="test">測試素材</option></select></label>
+          <label>照片視角<select id="photo-view"><option value="ground">地面拍攝</option><option value="aerial">校園空拍</option></select></label>
+          <label>照片或景點來源<input id="photo-source" type="text" placeholder="作者、館藏或網址"></label>
+          <label>照片署名與授權<input id="photo-credit" type="text" placeholder="攝影者、授權條款"></label>
+        </div>
+      </section>
+    </div>
+    <section class="ed-export-notes" id="export-notes" hidden>
+      <h2>套用到遊戲</h2>
+      <p>將匯出的 <code>locations.json</code> 放進 <code>data/</code>。若載入過新圖片，請將原始檔依下列相對路徑放入專案，再重新整理遊戲。</p>
+      <ul id="copy-list"></ul>
+    </section>
+  </main>
+  <script type="module" src="./js/editor.js"></script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101f22"><meta name="description" content="用九張校園照片挑戰你的雲科定位力。每關 30 秒，九景最高 9,000 分。">
+<title>YunTech Guessr — 你有多雲科？</title><link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/base.css"><link rel="stylesheet" href="css/map.css"><link rel="stylesheet" href="css/game.css">
+</head><body>
+<header class="topbar"><div class="wrap top-inner">
+<a class="brand" href="./" id="brand"><span class="brand-symbol" data-icon="compass"></span><span>YunTech <b>Guessr</b></span></a>
+<nav aria-label="主選單"><button id="nav-home" aria-current="page">挑戰大廳</button><button id="nav-history">個人紀錄</button></nav>
+<button id="open-help" class="help-button" aria-label="玩法說明"><span data-icon="info"></span><span>玩法說明</span></button>
+</div></header>
+<main id="main" class="wrap">
+<section id="home" aria-labelledby="home-title">
+<div class="home-hero">
+<div class="cover"><img id="hero-image" alt="國立雲林科技大學校園風景"><div class="cover-shade"></div>
+<div class="viewfinder" aria-hidden="true"></div>
+<div class="cover-top"><span class="pill"><i></i> 校園實景挑戰</span><span class="photostamp"><span data-icon="photo"></span> CAMPUS VIEW</span></div>
+<div class="cover-copy"><span class="place-kicker"><span data-icon="marker"></span> 雲林 · 斗六</span><h1 id="home-title">你有多<span>雲科</span>？</h1><p>光看一張照片，你能在地圖上找到它嗎？</p></div>
+<div class="cover-controls"><span id="cover-count">01 / 03</span><button id="cover-prev" aria-label="上一張校園風景">‹</button><button id="cover-next" aria-label="下一張校園風景">›</button></div>
+</div><aside class="mission"><div class="mission-label"><i></i> CLASSIC CHALLENGE</div><h2>雲科九景挑戰</h2>
+<p>辨認校園線索，在倒數結束前，<br>標記你心中的正確位置。</p>
+<div class="specs"><div><span data-icon="layers"></span><span>挑戰關數</span><strong>09<small> 關</small></strong></div><div><span data-icon="timer"></span><span>每關限時</span><strong>30<small> 秒</small></strong></div><div><span data-icon="target"></span><span>滿分紀錄</span><strong>9,000<small> 分</small></strong></div></div>
+<button class="primary start" id="start" disabled><span>開始定位挑戰</span><span data-icon="arrow"></span></button><span id="home-state" class="home-state" role="status">正在載入地圖與景點…</span></aside>
+</div><div class="home-lower"><section class="how-box"><div class="section-head"><h2><span data-icon="compass"></span> 挑戰流程</h2></div><div class="steps"><div><i data-icon="photo"></i><span><b>觀察實景</b><small>找出照片裡的校園線索</small></span></div><div><i data-icon="marker"></i><span><b>標記位置</b><small>放大地圖，落下圖釘</small></span></div><div><i data-icon="target"></i><span><b>揭曉分數</b><small>猜得越準，得分越高</small></span></div></div></section>
+<button class="best-box" id="best-link"><span class="best-heading"><span data-icon="award"></span> 個人最佳 <span class="link-arrow">↗</span></span><strong id="home-best">—</strong><span class="best-unit"> / 9,000</span><small id="home-rank">完成首局即可登錄成績</small></button></div>
+</section>
+<section id="arena" hidden aria-label="定位挑戰">
+<div class="game-head"><div class="round-heading"><span class="live-dot"></span><strong id="round-name">第 1 關</strong><span class="round-total">/ 09</span><div id="round-progress" class="round-progress" aria-label="闖關進度"></div></div><div class="game-stats"><span class="total" title="累計得分"><span data-icon="award"></span><b id="game-score">0</b><small> 分</small></span><span class="time-chip"><span data-icon="timer"></span><b id="time" role="timer">30</b><small> 秒</small></span></div></div>
+<div class="game-stage" id="game-stage"><div class="photo-zone"><img id="round-photo" alt="本關校園照片"><span class="photo-tag"><i></i><span id="photo-tag">校園實景</span></span><button id="full-photo" class="photo-full" aria-label="檢視完整照片"><span data-icon="expand"></span></button><div class="photo-bottom"><span data-icon="photo"></span><span id="frame-label"></span></div></div>
+<div id="map-dock" class="map-dock"><div class="dock-head"><strong><span data-icon="map"></span> 校園地圖</strong><button id="expand-map" aria-expanded="false"><span data-icon="expand"></span><span>展開</span></button></div><div id="map-view"></div>
+<div id="guess-actions"><p id="pin-text" aria-live="polite">點一下地圖，放置你的圖釘。</p><button id="confirm" class="primary" disabled><span data-icon="target"></span> 確認位置</button></div>
+<div id="legend" class="legend" hidden><span><i></i>你的定位</span><span><i></i><span id="answer-pin-label">正確位置</span></span></div></div></div>
+<div class="timer-track" aria-hidden="true"><i id="timer-bar"></i></div>
+<div id="answer" class="answer" hidden aria-live="polite"><div class="answer-info"><span id="answer-reason"></span><h2 id="answer-name"></h2><p id="answer-description"></p><div class="answer-credit" id="answer-credit"></div></div><div class="answer-score"><small>本關得分</small><strong id="earned">+0</strong><small id="error-distance"></small></div><button class="primary" id="next">下一關</button></div>
+<p class="game-note" id="game-note" role="status"></p>
+</section>
+<section id="finish" hidden><div class="results-hero"><div><span class="mission-label">CHALLENGE COMPLETE</span><h1 id="finish-title"></h1><p id="new-record"></p></div><div class="score-big"><b id="final-score"></b><small>/ 9,000 分</small></div></div><div class="list-head"><h2>九關答題紀錄</h2><button class="primary" id="replay">再挑戰一次 <span data-icon="arrow"></span></button></div><div id="rows"></div></section>
+<section id="history" hidden><div class="page-heading"><span data-icon="history"></span><div><h1>個人紀錄</h1><p>這個瀏覽器最近完成的挑戰與個人最高分。</p></div></div><div id="history-body"></div></section>
+<noscript>本遊戲需要啟用 JavaScript。</noscript></main>
+<footer class="wrap footer"><div><span data-icon="compass"></span> YunTech Guessr</div><button id="credits">素材來源</button><a href="editor.html">座標編輯器 <span aria-hidden="true">↗</span></a></footer>
+<dialog id="dialog"><div class="dialog-head"><h2 id="dialog-title"></h2><button id="close-dialog" aria-label="關閉"><span data-icon="close"></span></button></div><div id="dialog-body"></div></dialog>
+<script type="module" src="js/app.js"></script></body></html>
