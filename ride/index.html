@@ -33,6 +33,7 @@
         <canvas id="road" role="img" aria-label="龍潭路建築與單車騎乘畫面"></canvas>
         <div class="viewport-corners" aria-hidden="true"></div>
         <div id="play-hud" hidden>
+          <div class="score-chip"><small id="hud-round" lang="en">ROUND 1</small></div>
           <div class="score-chip"><small>分數</small><b id="score">00000</b></div>
           <div id="hearts" class="hearts" aria-label="三顆心"></div>
           <button id="pause" type="button" aria-label="暫停"><span data-i="pause"></span></button>
@@ -43,7 +44,7 @@
           <section id="pause-card" class="panel" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
             <span class="panel-icon" data-i="pause"></span><h2 id="pause-title">騎行暫停</h2><div id="pause-distance"></div>
             <button class="primary" id="resume" type="button"><span data-i="play"></span> 繼續騎行</button>
-            <button class="flat" data-home type="button">回到起點</button>
+            <button class="flat" id="end-ride" type="button">結算本趟</button>
           </section>
           <section id="end-card" class="panel" role="dialog" aria-modal="true" aria-labelledby="end-title" hidden>
             <div class="eyebrow" id="result-label"></div><h2 id="end-title"></h2>
@@ -62,11 +63,12 @@
     <div class="info-head"><span class="eyebrow">LONGTAN ROAD</span><button id="close-info" type="button" aria-label="關閉">✕</button></div>
     <h2>路線與玩法</h2><p>用 ← →、A / D 或左右拖曳轉向。路面出現黃圈時，芒果即將砸下，落地後就能騎過。閃過落果可加分，被砸到或撞車會扣一顆心。經過以下三棟建築就能集章。</p>
     <ol id="stop-guide"></ol>
+    <p>終點門架會標出下一圈。騎完 ROUND 5 會接回 ROUND 1，分數和剩餘愛心會延續。</p>
     <p class="sources">31 棟建築取自地圖輪廓，高度為估算。街屋與校舍以遊戲美術重繪。可對照<a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;viewpoint=23.69197,120.52946&amp;heading=65" target="_blank" rel="noopener">西側商店街</a>、<a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;viewpoint=23.6937291,120.5362764&amp;heading=84" target="_blank" rel="noopener">工程館前的龍潭路</a>與<a href="https://view.yuntech.edu.tw/CollegeOfHumanities.html" target="_blank" rel="noopener">人科館校方照片</a>。道路與建築資料 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 貢獻者</a>（ODbL）、<a href="https://docs.overturemaps.org/attribution/#buildings" target="_blank" rel="noopener">Overture Maps</a> 與 <a href="https://doi.org/10.5281/zenodo.8174931" target="_blank" rel="noopener">Qian Shi 等人</a>（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>）。</p>
   </dialog>
   <script src="blocks.js"></script>
   <script src="campus.js?v=2"></script>
-  <script src="scene.js?v=2"></script>
-  <script src="play.js?v=2"></script>
-  <script src="interface.js?v=2"></script>
+  <script src="scene.js?v=3"></script>
+  <script src="play.js?v=3"></script>
+  <script src="interface.js?v=3"></script>
 </body></html>

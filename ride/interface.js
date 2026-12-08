@@ -80,27 +80,34 @@
       previousSound=d.muted;get('sound-icon').innerHTML=icon(d.muted?'mute':'sound');
       get('sound').setAttribute('aria-pressed',String(!d.muted));get('sound').setAttribute('aria-label',d.muted?'開啟音效':'關閉音效');
     }
+    get('hud-round').textContent='ROUND '+d.round;
     get('home-best').textContent=pad(d.best);get('score').textContent=pad(d.score);
     get('speed').textContent=d.speed;get('dodged').textContent=d.dodged;get('combo').textContent=d.combo;
     get('hearts').setAttribute('aria-label','剩 '+d.hearts+' 顆心');health.forEach((el,i)=>el.classList.toggle('empty',i>=d.hearts));
-    get('route-title').textContent=menu?'龍潭路西段 → 雲科大':d.won?'已抵達終點':'下一站・'+d.nextStop;
+    get('route-title').textContent=menu?'龍潭路西段 → 雲科大':d.stamps.length===scene.stops.length?'下一圈・ROUND '+d.nextRound:'下一站・'+d.nextStop;
     get('route-readout').textContent=menu?'1.02 KM':d.distance.toLocaleString()+' / '+d.length.toLocaleString()+' m';
     get('progress').style.width=(d.distance/d.length*100)+'%';
     ticks.forEach((el,i)=>el.classList.toggle('earned',d.stamps.includes(scene.stops[i].name)));
     const notice=riding?d.notice:'';
     if(get('toast').textContent!==notice) get('toast').textContent=notice;
-    if(pause) get('pause-distance').textContent='已騎 '+d.distance+' 公尺・閃過 '+d.dodged+' 顆芒果';
+    if(pause) get('pause-distance').textContent='已完成 '+d.completedLaps+' 圈・累計 '+d.totalDistance.toLocaleString()+' 公尺';
     if(end){
       get('result-label').textContent=d.newBest?'刷新個人最佳':d.rank;
-      get('end-title').textContent=d.won?'集章完騎！':'本趟騎行結束';
+      get('end-title').textContent=d.endReason==='retired'?'本趟騎行成績':'本趟騎行結束';
       get('end-score').textContent=d.score.toLocaleString();
-      get('result-stats').textContent=(d.newBest?d.rank+'・':'')+d.distance+' m・閃過 '+d.dodged+' 顆芒果';
-      stamps.forEach((el,i)=>{const name=scene.stops[i].name,earned=d.stamps.includes(name);el.classList.toggle('earned',earned);el.textContent=(earned?'✓ ':'◇ ')+name;});
+      get('result-stats').textContent='完成 '+d.completedLaps+' 圈・'+d.totalDistance.toLocaleString()+' m・閃過 '+d.dodged+' 顆芒果';
+      stamps.forEach((el,i)=>{
+        const name=scene.stops[i].name;
+        const count=d.completedLaps+Number(d.stamps.includes(name));
+        el.classList.toggle('earned',count>0);
+        el.textContent=name+' ×'+count;
+      });
     }
   }
   window.addEventListener('ride-state',update);
   get('start').onclick=get('again').onclick=game.start;
   get('pause').onclick=game.pause;get('resume').onclick=game.resume;
+  get('end-ride').onclick=game.endRide;
   get('sound').onclick=game.toggleSound;
   document.querySelectorAll('[data-home]').forEach(button=>button.onclick=game.home);
   get('info').onclick=()=>{if(phase==='play') game.pause();dialog.showModal();};

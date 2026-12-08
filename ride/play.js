@@ -86,22 +86,28 @@
 
   function freshRun() {
     return { distance: 0, x: 0, vx: 0, speed: 0, time: 0, hit: 0, grace: 0, bonus: 0,
-      hearts: 3, dodged: 0, combo: 0, stamps: [], objects: makeObjects(), won: false,
+      hearts: 3, dodged: 0, combo: 0, stamps: [], totalStamps: 0, completedLaps: 0,
+      objects: makeObjects(), endReason: '', startingBest: best,
       rank: '', notice: '', noticeUntil: 0, newBest: false };
   }
 
-  const points = () => Math.floor(run.distance) + run.bonus;
+  const totalDistance = () => run.completedLaps * scene.length + run.distance;
+  const round = () => run.completedLaps % 5 + 1;
+  const nextRound = () => round() % 5 + 1;
+  const points = () => Math.floor(totalDistance()) + run.bonus;
   const speedAt = distance => 10 + 10 * clamp(distance / scene.length, 0, 1);
 
   function emit() {
     if (!run) return;
     const next = scene.stops[run.stamps.length];
     window.dispatchEvent(new CustomEvent('ride-state', {detail: {
-      phase, distance: run.won ? Math.round(scene.length) : Math.floor(run.distance), length: Math.round(scene.length),
+      phase, distance: Math.floor(run.distance), length: Math.round(scene.length),
+      totalDistance: Math.floor(totalDistance()), completedLaps: run.completedLaps,
+      round: round(), nextRound: nextRound(), totalStamps: run.totalStamps,
       score: points(), best, speed: Math.round(run.speed * 3.6),
       hearts: run.hearts, dodged: run.dodged, combo: run.combo,
       stamps: run.stamps.slice(), nextStop: next ? next.name : '終點',
-      won: run.won, rank: run.rank, muted,
+      won: run.endReason === 'retired' && run.completedLaps > 0, endReason: run.endReason, rank: run.rank, muted,
       notice: run.time < run.noticeUntil ? run.notice : '', newBest: run.newBest
     }}));
     lastUi = run.time;
@@ -154,18 +160,38 @@
     if (Math.abs(run.x) === 1 && Math.sign(run.vx) === Math.sign(run.x)) run.vx = 0;
   }
 
-  function finish(won) {
-    run.won = won;
-    if (won) run.bonus += 200 + run.hearts * 60;
-    run.rank = won
-      ? (run.hearts === 3 ? '龍潭車神' : run.hearts === 2 ? '閃避高手' : '龍潭巡騎員')
-      : (run.stamps.length > 0 ? '校園騎手' : '街區新秀');
-    run.newBest = points() > best;
-    if (run.newBest) { best = points(); save(bestKey, best); }
+  function recordBest() {
+    const score = points();
+    if (score > best) {
+      best = score;
+      save(bestKey, score);
+    }
+    run.newBest = score > run.startingBest && score === best;
+  }
+
+  function enterNextRound() {
+    const clearBonus = 200 + run.hearts * 60;
+    run.bonus += clearBonus;
+    run.distance -= scene.length;
+    run.completedLaps++;
+    run.stamps = [];
+    run.objects = makeObjects();
+    updateObjects();
+    recordBest();
+    flash('進入第 ' + round() + ' 輪・過關 +' + clearBonus, 2);
+    chirp([392, 494, 587, 784], 0.08);
+    emit();
+  }
+
+  function finish(reason) {
+    run.endReason = reason;
+    run.rank = run.completedLaps >= 5 ? '龍潭車神' : run.completedLaps ? '龍潭巡騎員'
+      : run.totalStamps ? '校園騎手' : '街區新秀';
+    recordBest();
     run.speed = 0;
     clearSteering();
     phase = 'end';
-    chirp(won ? [392, 494, 587, 784] : [262, 196, 147], 0.12);
+    chirp(reason === 'retired' ? [392, 494, 587] : [262, 196, 147], 0.12);
     emit();
   }
 
@@ -193,12 +219,12 @@
     run.hit = 1;
     flash(label + '！剩 ' + run.hearts + ' 顆心', 1.5);
     chirp([146, 92], 0.12, 'sawtooth');
-    if (run.hearts === 0) finish(false);
+    if (run.hearts === 0) finish('crash');
   }
 
   function handleMango(item) {
     const priorStage = item.stage;
-    projectMango(item, run.distance, speedAt(item.s));
+    projectMango(item, run.distance, speedAt(run.completedLaps * scene.length + item.s));
     if (item.stage === 'waiting') return;
     if (item.stage === 'warning' && priorStage !== 'warning') chirp([295, 370], 0.065);
     if (item.stage === 'falling' && item.eta <= 0.09) {
@@ -233,6 +259,7 @@
         if (item.s > run.distance) continue;
         item.active = false;
         run.stamps.push(item.name);
+        run.totalStamps++;
         run.bonus += 150;
         flash(item.name + ' 集章 +150', 2.1);
         chirp([392, 523, 659], 0.09);
@@ -256,13 +283,13 @@
   function update(dt) {
     run.time += dt;
     drive(dt);
-    run.speed = speedAt(run.distance) * (1 - 0.42 * run.hit);
-    run.distance = Math.min(scene.length, run.distance + run.speed * dt);
+    run.speed = speedAt(totalDistance()) * (1 - 0.42 * run.hit);
+    run.distance += run.speed * dt;
     run.grace = Math.max(0, run.grace - dt);
     run.hit = Math.max(0, run.hit - dt * 1.45);
     updateObjects();
     if (phase !== 'play') return;
-    if (run.distance >= scene.length) finish(true);
+    if (run.distance >= scene.length) enterNextRound();
     else if (run.time - lastUi >= 0.065) emit();
   }
 
@@ -288,7 +315,7 @@
       scene.draw(canvas, preview);
     } else if (phase === 'play' || needsPaint) {
       scene.draw(canvas, {distance: run.distance, x: run.x, steerLean: run.vx / lateralSpeed, speed: run.speed,
-        time: run.time, objects: run.objects, phase, hit: run.hit});
+        time: run.time, objects: run.objects, round: round(), nextRound: nextRound(), phase, hit: run.hit});
     }
     needsPaint = false;
     window.requestAnimationFrame(tick);
@@ -321,11 +348,15 @@
   }
 
   function home() {
-    if (!scene) return;
+    if (phase !== 'end') return;
     phase = 'menu';
     run = freshRun();
     clearSteering();
     emit();
+  }
+
+  function endRide() {
+    if (phase === 'pause') finish('retired');
   }
 
   function toggleSound() {
@@ -401,7 +432,7 @@
     if (!scene || !target) throw new Error('龍潭路場景載入失敗');
     canvas = target;
     run = freshRun();
-    preview = {distance: previewStart, x: 0, steerLean: 0, speed: 7.5, time: 0, phase: 'menu', hit: 0, objects: [
+    preview = {distance: previewStart, x: 0, steerLean: 0, speed: 7.5, time: 0, round: 1, nextRound: 2, phase: 'menu', hit: 0, objects: [
       {kind: 'mango', s: previewStart + 9, x: lanes[0]}, {kind: 'mango', s: previewStart + 35, x: lanes[2]},
       {kind: 'mango', s: previewStart + 61, x: lanes[0]}, {kind: 'scooter', s: previewStart + 26, x: lanes[0], active: true},
       {kind: 'car', s: previewStart + 57, x: lanes[2], active: true}
@@ -415,11 +446,12 @@
     window.addEventListener('keydown', onKey);
     window.addEventListener('keyup', event => heldKeys.delete(event.code));
     window.addEventListener('blur', pause);
+    window.addEventListener('pagehide', () => { if (phase === 'play' || phase === 'pause') recordBest(); });
     window.addEventListener('resize', () => { needsPaint = true; });
     document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
     emit();
     window.requestAnimationFrame(tick);
   }
 
-  window.LongtanGame = {bind, start, pause, resume, home, toggleSound, steer};
+  window.LongtanGame = {bind, start, pause, resume, home, endRide, toggleSound, steer};
 })();

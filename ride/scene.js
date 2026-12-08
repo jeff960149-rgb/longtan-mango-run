@@ -695,7 +695,7 @@
     ctx.fillStyle='#fff0c6';ctx.font='bold 4.65px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.fillText(item.name,0,-25.9,width-2);
   }
-  function finishGate(ctx) {
+  function finishGate(ctx,nextRound) {
     for(const side of [-1,1]){
       const x=side*31;
       box(ctx,x-1, -31,2,31,'#35766a');
@@ -709,9 +709,14 @@
       box(ctx,-30+i,-32.4,1,1,'#456d61');
       box(ctx,-31+i,-29.2,1,1,'#456d61');
     }
-    box(ctx,-10.6,-35.4,21.2,8.1,'#376e64');
-    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff1bb';
-    ctx.font='bold 5.4px system-ui,sans-serif';ctx.fillText('終 點',0,-31,19);
+    // The sign is attached to the crossbar in world space and grows on approach.
+    const round=Number.isInteger(nextRound)&&nextRound>=1&&nextRound<=5?nextRound:2;
+    box(ctx,-23.3,-40.8,46.6,13.8,'#264940');
+    box(ctx,-22.7,-40.2,45.4,12.6,'#f4c75f');
+    box(ctx,-22.25,-39.75,44.5,11.7,'#183f38');
+    ctx.fillStyle='#fff4cc';ctx.font='900 9.6px system-ui,sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('ROUND '+round,0,-33.5,41.2);
   }
   // The branch's tip is directly above the real landing position in lane space.
   function mangoTree(ctx,item) {
@@ -867,7 +872,7 @@
     else if(kind==='bikeRack')cycleRack(ctx,item);
     else if(['shopSign','roadName','bikestation','atm','campusMap','limit','signal','quiet','blade','fasciaSign','cone','bollard'].includes(kind))sign(ctx,item);
     else if(kind==='landmark')landmark(ctx,item);
-    else if(kind==='finish')finishGate(ctx);
+    else if(kind==='finish')finishGate(ctx,frame.nextRound);
     else if(kind==='car')car(ctx,Math.round(((item.x||0)+1)*2));
     else if(kind==='scooter')scooter(ctx);
     else if(kind==='mangoTree')mangoTree(ctx,item);
