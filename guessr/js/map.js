@@ -42,6 +42,7 @@ export class CampusMap {
           <line class="cm-line-halo"></line><line class="cm-line"></line>
         </svg>
         <div class="cm-cursor" aria-hidden="true" hidden></div>
+        <span class="cm-gap" aria-hidden="true" hidden></span>
       </div>
       <div class="cm-controls" role="group" aria-label="地圖檢視工具">
         <button type="button" data-action="in" aria-label="放大地圖" title="放大地圖（+）"><span aria-hidden="true">＋</span></button>
@@ -60,8 +61,11 @@ export class CampusMap {
     this.live = root.querySelector('.cm-live')
     this.credit = root.querySelector('.cm-credit')
     this.error = root.querySelector('.cm-error')
+    this.gap = root.querySelector('.cm-gap')
     this.guessPin = marker('guess', '你的定位')
     this.answerPin = marker('answer', '正確位置')
+    this.guessPin.dataset.tag = '你'
+    this.answerPin.dataset.tag = '答案'
     this.view.append(this.guessPin, this.answerPin)
 
     const listen = (node, event, callback, options = {}) => node.addEventListener(
@@ -134,6 +138,7 @@ export class CampusMap {
 
   clear() {
     this.guess = this.answer = this.cursor = null
+    this.gap.textContent = ''
     this.interactive = true
     this.live.textContent = ''
     this.cancelGestures()
@@ -152,9 +157,11 @@ export class CampusMap {
     this.render()
   }
 
-  reveal(guess, correct, label = '正確位置') {
+  /** `gapText` (optional) is drawn on the middle of the line between the two pins. */
+  reveal(guess, correct, label = '正確位置', gapText = '') {
     this.guess = validPoint(guess) ? { ...guess } : null
     this.answer = validPoint(correct) ? { ...correct } : null
+    this.gap.textContent = gapText
     this.answerPin.setAttribute('aria-label', label)
     this.answerPin.title = label
     this.setInteractive(false)
@@ -180,8 +187,8 @@ export class CampusMap {
     if (!this.answer || !this.width || !this.height) return
     const other = this.guess || this.answer
     const fit = Math.min(this.width / this.mapWidth, this.height / this.mapHeight)
-    const freeWidth = Math.max(this.width * .48, this.width - 100)
-    const freeHeight = Math.max(this.height * .48, this.height - 98)
+    const freeWidth = Math.max(this.width * .48, this.width - 120)
+    const freeHeight = Math.max(this.height * .48, this.height - 110)
     const spanX = Math.abs(other.x - this.answer.x) * this.mapWidth * fit
     const spanY = Math.abs(other.y - this.answer.y) * this.mapHeight * fit
     this.zoom = clamp(Math.min(freeWidth / (spanX || 1), freeHeight / (spanY || 1)), 1, 3)
@@ -338,6 +345,7 @@ export class CampusMap {
     this.guessPin.hidden = !this.guess
     this.answerPin.hidden = !this.answer
     this.route.style.display = this.guess && this.answer ? '' : 'none'
+    this.root.dataset.revealed = String(Boolean(this.answer))
     this.crosshair.hidden = !this.cursor || !this.interactive
     this.root.querySelector('[data-action="out"]').disabled = !this.hasImage || this.zoom <= 1
     this.root.querySelector('[data-action="in"]').disabled = !this.hasImage || this.zoom >= MAX_ZOOM
@@ -356,12 +364,18 @@ export class CampusMap {
     }
     if (this.guess && this.answer) {
       const from = screen(this.guess), to = screen(this.answer)
-      this.root.dataset.closePins = String(distance(from,to) < 22)
+      const close = distance(from,to) < 22
+      this.root.dataset.closePins = String(close)
+      this.gap.hidden = !this.gap.textContent || distance(from,to) < 64
+      if (!this.gap.hidden) {
+        this.gap.style.left = (from.x + to.x) / 2 + 'px'
+        this.gap.style.top = (from.y + to.y) / 2 + 'px'
+      }
       for (const line of this.route.children) {
         line.setAttribute('x1', from.x); line.setAttribute('y1', from.y)
         line.setAttribute('x2', to.x); line.setAttribute('y2', to.y)
       }
-    } else delete this.root.dataset.closePins
+    } else { delete this.root.dataset.closePins; this.gap.hidden = true }
   }
 
   destroy() {
@@ -370,6 +384,6 @@ export class CampusMap {
     this.abort.abort()
     this.root.replaceChildren()
     this.root.classList.remove('campus-map')
-    for (const key of ['interactive','dragging','closePins']) delete this.root.dataset[key]
+    for (const key of ['interactive','dragging','closePins','revealed']) delete this.root.dataset[key]
   }
 }

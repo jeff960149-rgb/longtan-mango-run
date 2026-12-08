@@ -47,8 +47,12 @@ export function validateManifest(d){
   }
   return errors
 }
-export function makeRun(data,random=Math.random){
-  return {order:shuffle(data.locations.map(l=>l.id),random),round:0,guess:null,rows:[],deadline:0,phase:'loading'}
+/** `first` (optional) puts one location at the front, e.g. the photo the home screen asked about. */
+export function makeRun(data,random=Math.random,first=null){
+  const order=shuffle(data.locations.map(l=>l.id),random)
+  const at=order.indexOf(first)
+  if(at>0)order.unshift(...order.splice(at,1))
+  return {order,round:0,guess:null,rows:[],deadline:0,phase:'loading'}
 }
 export function beginRound(run,now){if(run.phase!=='loading')return false;run.deadline=now+ROUND_MS;run.phase='guessing';return true}
 export function finishRound(run,data,now,reason='confirm'){

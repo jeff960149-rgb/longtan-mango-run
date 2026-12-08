@@ -38,6 +38,14 @@ test('洗牌保留全部元素、可產生不同順序，也保留原始題庫',
   assert.notDeepEqual(makeRun(data,() => 0).order,makeRun(data,() => .99).order)
   assert.deepEqual(input,before)
 })
+test('首頁出題的照片會排在第一關，其餘八景仍各出現一次', () => {
+  for (const id of data.locations.map(s => s.id)) {
+    const order = makeRun(data, Math.random, id).order
+    assert.equal(order[0], id)
+    assert.equal(new Set(order).size, 9)
+  }
+  assert.equal(makeRun(data, Math.random, 'missing').order.length, 9)
+})
 test('矩形圖依原始圖幅寬高計算對角線比例，縮放視窗不影響得分', () => {
   assert.deepEqual(scoreGuess(origin,origin,map),{error:0,score:1000})
   assert.deepEqual(scoreGuess(origin,{x:1,y:1},map),{error:1,score:0})
