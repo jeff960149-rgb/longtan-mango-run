@@ -2,6 +2,7 @@
   'use strict';
 
   const lanes = [-0.83, 0, 0.83];
+  const crashDuration = 1.65;
   const bestKey = 'mangoRun.longtanRide.v1.best.dodge';
   const soundKey = 'mangoRun.longtanRide.v1.muted';
   const heldKeys = new Set();
@@ -92,9 +93,9 @@
   }
 
   function freshRun() {
-    return { distance: 0, x: 0, vx: 0, speed: 0, time: 0, hit: 0, grace: 0, bonus: 0,
-      hearts: 3, dodged: 0, combo: 0, stamps: [], totalStamps: 0, completedLaps: 0,
-      objects: makeObjects(), endReason: '', startingBest: best,
+    return { distance: 0, x: 0, vx: 0, speed: 0, time: 0, hit: 0, bonus: 0,
+      hearts: 1, dodged: 0, combo: 0, stamps: [], totalStamps: 0, completedLaps: 0,
+      objects: makeObjects(), endReason: '', crashAge: null, startingBest: best,
       rank: '', notice: '', noticeUntil: 0, newBest: false };
   }
 
@@ -197,7 +198,12 @@
     recordBest();
     run.speed = 0;
     clearSteering();
-    phase = 'end';
+    if (reason === 'crash') {
+      run.crashAge = 0;
+      phase = 'crash';
+    } else {
+      phase = 'end';
+    }
     chirp(reason === 'retired' ? [392, 494, 587] : [262, 196, 147], 0.12);
     emit();
   }
@@ -207,8 +213,7 @@
   const splatSeconds = 0.72;
 
   function projectMango(item, distance, encounterSpeed) {
-    // Distance locks impact to the fruit's fixed patch of asphalt. Braking
-    // after a crash slows the approach and extends the warning naturally.
+    // Distance locks impact to the fruit's fixed patch of asphalt.
     item.eta = (item.s - distance) / encounterSpeed;
     item.stage = item.eta > warnSeconds ? 'waiting'
       : item.eta > fallSeconds ? 'warning'
@@ -218,15 +223,13 @@
     item.impact = clamp(-item.eta / splatSeconds, 0, 1);
   }
 
-  function damage(label) {
-    if (run.grace > 0) return;
-    run.hearts--;
+  function crash(label) {
+    run.hearts = 0;
     run.combo = 0;
-    run.grace = 1.65;
     run.hit = 1;
-    flash(label + '！剩 ' + run.hearts + ' 顆心', 1.5);
+    flash(label + '！剩 0 顆心', 1.5);
     chirp([146, 92], 0.12, 'sawtooth');
-    if (run.hearts === 0) finish('crash');
+    finish('crash');
   }
 
   function handleMango(item) {
@@ -239,7 +242,7 @@
       item.clearance = Math.min(item.clearance ?? Infinity, lateral);
       if (lateral < 0.34 && !item.struck) {
         item.struck = true;
-        damage('被落下的芒果砸中');
+        crash('被落下的芒果砸中');
       }
     }
     if (item.stage === 'landed' && !item.resolved) {
@@ -278,7 +281,7 @@
         if (gap < -8) item.active = false;
         if (!item.struck && Math.abs(gap) <= 3 && Math.abs(run.x - item.x) <= 0.50) {
           item.struck = true;
-          damage('撞上違停卡車');
+          crash('撞上違停卡車');
         }
       } else {
         // Oncoming vehicles move toward their assigned encounter point.
@@ -289,7 +292,7 @@
         const halfWidth = item.kind === 'car' ? 0.42 : 0.28;
         if (Math.abs(run.x - item.x) > halfWidth) continue;
         item.active = false;
-        damage('擦撞車輛');
+        crash('擦撞車輛');
       }
       if (phase !== 'play') return;
     }
@@ -298,10 +301,8 @@
   function update(dt) {
     run.time += dt;
     drive(dt);
-    run.speed = speedAt(totalDistance()) * (1 - 0.42 * run.hit);
+    run.speed = speedAt(totalDistance());
     run.distance += run.speed * dt;
-    run.grace = Math.max(0, run.grace - dt);
-    run.hit = Math.max(0, run.hit - dt * 1.45);
     updateObjects();
     if (phase !== 'play') return;
     if (run.distance >= scene.length) enterNextRound();
@@ -317,6 +318,13 @@
       // Keep collision windows intact on slower displays.
       const steps = Math.max(1, Math.ceil(dt * 120 - 1e-8));
       for (let i = 0; i < steps && phase === 'play'; i++) update(dt / steps);
+    } else if (phase === 'crash' && !document.hidden) {
+      run.crashAge = Math.min(crashDuration, run.crashAge + dt);
+      run.hit = Math.max(0, 1 - run.crashAge * 4);
+      if (run.crashAge === crashDuration) {
+        phase = 'end';
+        emit();
+      }
     }
     if (phase === 'menu') {
       idleTime += dt;
@@ -328,9 +336,9 @@
       }
       preview.time = idleTime;
       scene.draw(canvas, preview);
-    } else if (phase === 'play' || needsPaint) {
+    } else if (phase === 'play' || phase === 'crash' || needsPaint) {
       scene.draw(canvas, {distance: run.distance, x: run.x, steerLean: run.vx / lateralSpeed, speed: run.speed,
-        time: run.time, objects: run.objects, round: round(), nextRound: nextRound(), phase, hit: run.hit});
+        time: run.time, objects: run.objects, round: round(), nextRound: nextRound(), phase, hit: run.hit, crashAge: run.crashAge});
     }
     needsPaint = false;
     window.requestAnimationFrame(tick);
@@ -447,7 +455,7 @@
     if (!scene || !target) throw new Error('龍潭路場景載入失敗');
     canvas = target;
     run = freshRun();
-    preview = {distance: previewStart, x: 0, steerLean: 0, speed: 7.5, time: 0, round: 1, nextRound: 2, phase: 'menu', hit: 0, objects: [
+    preview = {distance: previewStart, x: 0, steerLean: 0, speed: 7.5, time: 0, round: 1, nextRound: 2, phase: 'menu', hit: 0, crashAge: null, objects: [
       {kind: 'mango', s: previewStart + 9, x: lanes[0]}, {kind: 'mango', s: previewStart + 35, x: lanes[2]},
       {kind: 'mango', s: previewStart + 61, x: lanes[0]}, {kind: 'scooter', s: previewStart + 26, x: lanes[0], active: true},
       {kind: 'truck', s: previewStart + 46, x: lanes[0], active: true},

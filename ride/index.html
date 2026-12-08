@@ -23,7 +23,7 @@
       <div class="location"><span data-i="pin"></span> 雲林斗六 <i></i> LONGTAN ROAD</div>
       <h1 class="wordmark" aria-label="Mango Run"><canvas id="wordmark" width="336" height="164" aria-hidden="true"></canvas></h1>
       <h2>龍潭路地標騎行</h2>
-      <p>騎過龍潭路的 31 棟建築，閃開落芒果，也留意路邊打著雙黃燈的違停卡車。</p>
+      <p>你只有一顆心。騎過龍潭路的 31 棟建築，閃開落芒果和打著雙黃燈的違停卡車。</p>
       <button class="primary" id="start" type="button"><span data-i="play"></span> 開始騎行 <kbd>SPACE</kbd></button>
       <div class="best-line"><span data-i="trophy"></span> 個人最佳 <strong id="home-best">00000</strong> 分</div>
     </div>
@@ -35,7 +35,7 @@
         <div id="play-hud" hidden>
           <div class="score-chip"><small id="hud-round" lang="en">ROUND 1</small></div>
           <div class="score-chip"><small>分數</small><b id="score">00000</b></div>
-          <div id="hearts" class="hearts" aria-label="三顆心"></div>
+          <div id="hearts" class="hearts" role="img" aria-label="剩 1 顆心"><span id="heart-icon" data-i="heart"></span></div>
           <button id="pause" type="button" aria-label="暫停"><span data-i="pause"></span></button>
         </div>
         <div id="play-bottom" hidden><span class="hud-tag"><span data-i="mango"></span>閃過 <b id="dodged">0</b><i class="divider"></i><b id="combo">0</b> 連閃</span><span class="hud-tag"><b id="speed">0</b> km/h</span></div>
@@ -61,14 +61,14 @@
   <footer class="foot"><div><span class="keyboard"><kbd>←</kbd><kbd>→</kbd> 或 A / D</span><span class="phone-instruction">手機左右拖曳</span>轉向</div><div><kbd>ESC</kbd> 暫停</div><div class="route-meta"><span data-i="flag"></span> 3 枚地標章</div></footer>
   <dialog id="instructions">
     <div class="info-head"><span class="eyebrow">LONGTAN ROAD</span><button id="close-info" type="button" aria-label="關閉">✕</button></div>
-    <h2>路線與玩法</h2><p>用 ← →、A / D 或左右拖曳轉向。路面出現黃圈時，芒果即將砸下，落地後就能騎過。看見車尾兩盞黃燈閃爍，就提早繞過違停卡車。卡車每圈會隨機停在左側或右側。閃過落果可加分，被砸到或撞車會扣一顆心。經過以下三棟建築就能集章。</p>
+    <h2>路線與玩法</h2><p>每趟只有一顆心，被芒果砸中或撞車就結束。用 ← →、A / D 或左右拖曳轉向。路面出現黃圈時，芒果即將砸下，落地後就能騎過。看見車尾兩盞黃燈閃爍，就提早繞過違停卡車。卡車每圈會隨機停在左側或右側。閃過落果可加分，經過以下三棟建築就能集章。</p>
     <ol id="stop-guide"></ol>
-    <p>終點門架會標出下一圈。騎完 ROUND 5 會接回 ROUND 1，分數和剩餘愛心會延續。</p>
+    <p>終點門架會標出下一圈。騎完 ROUND 5 會接回 ROUND 1，分數繼續累積。</p>
     <p class="sources">31 棟建築取自地圖輪廓，高度為估算。街屋與校舍以遊戲美術重繪。可對照<a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;viewpoint=23.69197,120.52946&amp;heading=65" target="_blank" rel="noopener">西側商店街</a>、<a href="https://www.google.com/maps/@?api=1&amp;map_action=pano&amp;viewpoint=23.6937291,120.5362764&amp;heading=84" target="_blank" rel="noopener">工程館前的龍潭路</a>與<a href="https://view.yuntech.edu.tw/CollegeOfHumanities.html" target="_blank" rel="noopener">人科館校方照片</a>。道路與建築資料 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 貢獻者</a>（ODbL）、<a href="https://docs.overturemaps.org/attribution/#buildings" target="_blank" rel="noopener">Overture Maps</a> 與 <a href="https://doi.org/10.5281/zenodo.8174931" target="_blank" rel="noopener">Qian Shi 等人</a>（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>）。</p>
   </dialog>
   <script src="blocks.js"></script>
   <script src="campus.js?v=2"></script>
-  <script src="scene.js?v=4"></script>
-  <script src="play.js?v=4"></script>
-  <script src="interface.js?v=3"></script>
+  <script src="scene.js?v=5"></script>
+  <script src="play.js?v=5"></script>
+  <script src="interface.js?v=5"></script>
 </body></html>

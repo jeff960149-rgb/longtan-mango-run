@@ -755,8 +755,8 @@
     polygon(ctx,[[1.5,-17],[4.8,-20],[8,-20],[6.6,-16.7],[3.5,-16]],'#36865b');
     box(ctx,4,-18.4,2.6,.9,'#87bf71');
   }
-  function fallenFruit(ctx,item) {
-    const age=clamp(item.impact||0,0,1), expansion=1+Math.min(age*2,.25);
+  function fallenFruit(ctx,impact) {
+    const age=clamp(impact,0,1), expansion=1+Math.min(age*2,.25);
     ctx.globalAlpha*=1-Math.max(0,age-.64)/.36;
     ctx.scale(expansion,1);
     polygon(ctx,[[-6,.8],[-8,-.2],[-4.8,-1.6],[-3.5,-2.6],[-.8,-2.2],[2.6,-3],[4,-1.6],[7,-1.2],[5.4,-.1],[7.8,1.4],[3.7,1.2],[1.6,2.4],[-1.4,1.7],[-3.9,2.2]],'#bc803e');
@@ -768,24 +768,36 @@
       box(ctx,6.6+hop*2,-2-hop*3.7,1.4,1.2,'#e89744');
     }
   }
-  function mangoHazard(ctx,item) {
-    if(item.stage==='landed') { fallenFruit(ctx,item); return; }
+  function mangoHazard(ctx,item,crashAge) {
+    const falling=item.stage==='falling';
+    let drop=item.drop;
+    // The ride freezes at impact; finish only the fruit already in motion.
+    if(crashAge!=null && (falling||item.stage==='landed')){
+      if(reducedMotion?.matches)return;
+      const remaining=item.eta-crashAge;
+      if(remaining<=0){
+        const impact=-remaining/.72;
+        if(impact<1)fallenFruit(ctx,impact);
+        return;
+      }
+      drop=lerp(Math.sqrt(drop),1,crashAge/item.eta)**2;
+    }
+    if(item.stage==='landed') { fallenFruit(ctx,item.impact); return; }
     if(item.stage!=='warning'&&item.stage!=='falling')return;
     const urgency=clamp(item.warn||0,0,1);
     const pulse=(1+Math.sin(urgency*Math.PI*4.6))*.5;
-    const falling=item.stage==='falling';
     ellipse(ctx,0,0,14.6,5.4,'#755645');
     ellipse(ctx,0,0,13.9,4.9,'#ffce55');
     ellipse(ctx,0,0,12.6,4.15,falling?'#b97942':'#9b7549');
     ellipse(ctx,0,0,9.6+pulse*1.45,2.9+pulse*.45,'#ffe38a');
     ellipse(ctx,0,0,8.4+pulse*1.45,2.25+pulse*.45,falling?'#c68941':'#9d774b');
-    if(!falling||item.drop<.60) {
+    if(!falling||drop<.60) {
       polygon(ctx,[[-2.7,-8],[2.7,-8],[1.65,-1],[-1.65,-1]],'#684b3e');
       box(ctx,-1.65,-.5,3.3,2,'#684b3e');
       polygon(ctx,[[-1.65,-7.3],[1.65,-7.3],[.85,-1.7],[-.85,-1.7]],'#ffe7a3');
       box(ctx,-.85,-.1,1.7,1.2,'#ffe7a3');
     }
-    if(falling)fallingFruit(ctx,clamp(item.drop||0,0,1));
+    if(falling)fallingFruit(ctx,clamp(drop||0,0,1));
   }
   function stamp(ctx,t) {
     const bob=Math.sin(t*3)*.7;
@@ -941,6 +953,102 @@
     box(ctx,-2.9,-38.0,3.4,1.1,'#ffe083');box(ctx,-3.7,-36.9,1.2,1.6,'#ffda71');
     box(ctx,-3.9,-34.5,7.8,.9,'#e99a37');box(ctx,-1.3,-34.5,2.6,.85,'#f8dc9b');
   }
+  const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  // Offsets on the asphalt in metres, landing time and final resting angle.
+  const crashPieces = [
+    {draw:meatChunk, across:.84, along:.13, size:.39, land:.48, twist:1.4, angle:.05},
+    {draw:armPiece, across:.32, along:-.24, size:.65, land:.52, twist:-2.2, angle:-.31},
+    {draw:legPiece, across:-.35, along:-.48, size:.78, land:.58, twist:1.2, angle:.52},
+    {draw:armPiece, across:1.41, along:-.63, size:.57, land:.64, twist:-1.7, angle:2.83},
+    {draw:meatChunk, across:-.11, along:-1.02, size:.44, land:.69, twist:2.3, angle:.09},
+    {draw:legPiece, across:.78, along:-.94, size:.78, land:.73, twist:-2, angle:-.29}
+  ];
+  function meatChunk(ctx) {
+    polygon(ctx,[[-8,-2],[-5,-5],[2,-6],[7,-4],[8,-2],[6,2],[2,4],[-5,3],[-8,1]],'#702f39');
+    polygon(ctx,[[-8,-2],[-3,-1],[2,0],[7,-3],[6,1],[2,3],[-5,2],[-8,.5]],'#b84950');
+    polygon(ctx,[[-8,-2],[-5,-5],[2,-6],[6,-5],[7,-3],[3,-1],[1,0],[-5,-.5]],'#f18477');
+    polygon(ctx,[[-6,-2.7],[-4.8,-4.2],[-1,-5],[1,-4.6],[-1.5,-3.6],[-1.2,-2.8],[-3,-2.3]],'#c85156');
+    polygon(ctx,[[-2.4,-1.5],[-.5,-2.4],[-.9,-3.2],[1.5,-4.1],[2.1,-5.2],[3.6,-5],[2.9,-3.6],[.4,-2.8],[.8,-2.1],[-1.5,-1.2]],'#ffcfaa');
+    polygon(ctx,[[3.2,-2.1],[4,-3.1],[5.8,-3.7],[5.7,-3],[4.1,-2]],'#ffd6b1');
+    box(ctx,-6,.5,2.1,.6,'#df7167');
+  }
+  function armPiece(ctx) {
+    // Bent forearm, blocky fingers and the short coral sleeve of the rider.
+    polygon(ctx,[[-8,-3],[-6,-5],[-2,-4],[0,-2],[1,0],[4,1],[5,-1],[6,-1],[6,1],[9,0],[9,2],[7,4],[4,4],[-1,3],[-4,0],[-7,0]],'#854e4e');
+    polygon(ctx,[[-3,-2],[-1,-2],[1.4,.4],[4.5,1.7],[5,-.1],[6,-.4],[5.8,1.8],[8.5,1],[8.4,2.2],[6.4,3.5],[3.7,3.5],[-.6,2.2],[-3.8,-.3]],'#e9ac82');
+    box(ctx,5.5,1.9,1.7,.65,'#f8c79e');
+    polygon(ctx,[[-8,-3],[-6,-5],[-2,-4],[-.3,-2],[-3,.6],[-7,.4]],'#df755a');
+    polygon(ctx,[[-7,-3],[-6,-4.3],[-3,-3.7],[-2,-2.9],[-5.8,-3.2]],'#f49973');
+    polygon(ctx,[[-8,-3],[-6.7,-2.5],[-6.4,-.2],[-7,.4],[-8,-.6]],'#9d3042');
+  }
+  function legPiece(ctx) {
+    // Shorts, bare shin, a pale sock and a conspicuous rubber-soled shoe.
+    polygon(ctx,[[-8,-4],[-5,-5],[-1,-4.3],[1,-2.4],[2,-.7],[4.4,-.2],[5.3,-1],[6,-.6],[6,.7],[8.6,1.3],[9.6,3],[8.8,4],[4,3.6],[2.9,2],[.6,1.6],[-1.8,0],[-4.6,.4],[-7,-.8]],'#46535a');
+    polygon(ctx,[[-2,-3.2],[.3,-2.1],[1.8,-.9],[4.4,-.1],[3.8,1.4],[.7,.7],[-1.8,-.5],[-3.3,-.4]],'#dfa580');
+    polygon(ctx,[[-8,-4],[-5.2,-5],[-1.5,-4.2],[-.3,-2.3],[-2.5,.3],[-5.3,.1],[-7,-.8]],'#36596c');
+    polygon(ctx,[[-7,-3.6],[-5.3,-4.5],[-2.4,-3.8],[-2,-3],[-4.4,-3.2],[-5.6,-2.5]],'#52778a');
+    polygon(ctx,[[-8,-4],[-6.6,-3.4],[-6,-1.2],[-7,-.8],[-8,-1.7]],'#963040');
+    polygon(ctx,[[3.2,-.65],[4.5,-.3],[4.9,.2],[4.1,1.8],[2.9,1.4]],'#f4dfba');
+    polygon(ctx,[[4.2,.1],[5.6,-.5],[6,.9],[8.5,1.5],[9.1,2.6],[8.7,3],[4.4,2.7],[3.7,1.7]],'#ddd0aa');
+    line(ctx,[[4,2.9],[5.6,3.25],[8.9,3.42]],'#677777',.8);
+    box(ctx,5.1,.85,1,.5,'#fff1ce');
+  }
+  function bloodOnRoad(c,ground,age) {
+    const amount=clamp(age/.72,0,1), spread=.11+.89*(1-(1-amount)**2);
+    const {ctx}=c;
+    // Project every edge onto the asphalt so the puddle follows the road slope.
+    const patch=(outline,ink)=>polygon(ctx,outline.map(([x,s])=>c.proj(ground(.35+x*spread,-.53+s*spread))),ink);
+    patch([[-.94,.11],[-.86,.26],[-.56,.29],[-.46,.43],[-.25,.43],[-.14,.57],[.24,.57],[.31,.46],[.55,.42],[.61,.31],[.87,.28],[.93,.12],[.75,.02],[.8,-.09],[.6,-.18],[.42,-.19],[.34,-.40],[.07,-.46],[-.23,-.44],[-.36,-.35],[-.59,-.37],[-.68,-.24],[-.87,-.21],[-.93,-.08],[-.76,.02]],'#79283b');
+    patch([[-.84,.12],[-.67,.24],[-.45,.24],[-.26,.39],[.06,.43],[.35,.32],[.59,.30],[.71,.17],[.57,.06],[.63,-.04],[.48,-.13],[.25,-.18],[.19,-.31],[-.09,-.35],[-.33,-.22],[-.55,-.22],[-.68,-.11],[-.54,0]],'#aa3548');
+    patch([[-.60,.13],[-.44,.20],[-.23,.2],[-.34,.13],[-.52,.10]],'#ca4d5a');
+    const drops=[[1.13,-.13,.11],[-1.06,-.32,.08],[.83,-.56,.08],[-.66,.48,.07],[.45,-.72,.05],[1.0,.48,.06]];
+    for(const [x,s,r] of drops)patch([[x-r,s],[x-r*.45,s+r],[x+r*.6,s+r*.72],[x+r,s],[x+r*.3,s-r],[x-r*.65,s-r*.65]],'#8c2c40');
+  }
+  function fallenBike(ctx) {
+    for(const x of [-7,7]) {
+      const rim = [[x-4,0],[x-3,-1.9],[x-.7,-2.8],[x+2,-2.6],[x+4,-1],[x+4,.7],[x+2.1,2.1],[x-.8,2.6],[x-3.5,1.6],[x-4,0]];
+      line(ctx,rim,'#273d45',1.2);
+      line(ctx,[[x-3.7,-.1],[x+3.7,.1]],'#a2aea0',.38);
+      line(ctx,[[x-1.6,-2.3],[x+1.6,2.2]],'#a2aea0',.38);
+    }
+    line(ctx,[[-7,0],[-2,-3],[1,1],[-7,0]],'#e4934c',.90);
+    line(ctx,[[-2,-3],[4.6,-3],[1,1]],'#f6bc67',.85);
+    line(ctx,[[7,0],[4.4,-3.5],[3.5,-4.3],[5.4,-4.7]],'#a1ada5',.8);
+    line(ctx,[[-2,-3],[-2.6,-4.2]],'#85908b',.7);
+    line(ctx,[[-4.5,-4.2],[-1.6,-4.4]],'#34444a',1.15);
+  }
+  function crashDebris(c,frame) {
+    const {ctx}=c, age=reducedMotion?.matches?1:frame.crashAge, lateral=frame.x*laneWidth;
+    const inward=frame.x>.12?-1:1;
+    const ground=(across,along)=>c.toCam(point(frame.distance+along,lateral+across*inward));
+    bloodOnRoad(c,ground,age);
+    const bikeFall=clamp(age/.38,0,1), bike=ground(.38*bikeFall,.13*bikeFall-.04);
+    const bp=c.proj(bike), bikeScale=c.focal/bike[1]*.067;
+    ctx.save();ctx.translate(...bp);ctx.scale(bikeScale*inward,bikeScale);
+    ctx.rotate(-.18-.55*(1-bikeFall));fallenBike(ctx);ctx.restore();
+    for(const [i,piece] of crashPieces.entries()){
+      const t=clamp(age/piece.land,0,1), spread=1-(1-t)*(1-t);
+      const pt=ground(piece.across*spread,piece.along*spread-.14);
+      const [x,y]=c.proj(pt), metre=c.focal/pt[1], width=metre*piece.size;
+      const bounce=clamp((age-piece.land)/.11,0,1);
+      const height=(1-t)*(.45+i*.10+2.35*t)+.20*bounce*(1-bounce);
+      ellipse(ctx,x+width*.04,y,width*.49,width*.12,'rgba(53,43,44,.39)');
+      ctx.save();ctx.translate(x,y-metre*height-width*.15);
+      ctx.scale(inward,1);ctx.rotate(piece.twist*(1-spread)+piece.angle);
+      ctx.scale(width/16,width/16);
+      piece.draw(ctx);ctx.restore();
+    }
+    const t=clamp(age/.61,0,1), spread=1-(1-t)*(1-t);
+    const helmet=ground(1.24*spread,-.28*spread),[x,y]=c.proj(helmet);
+    const k=c.focal/helmet[1]*.035;
+    ellipse(ctx,x,y,6*k,1.5*k,'rgba(44,45,40,.31)');
+    ctx.save();ctx.translate(x,y-(1-t)*(1.32+1.6*t)*c.focal/helmet[1]-2*k);
+    ctx.scale(k*inward,k);ctx.rotate(-.26-2*(1-spread));
+    polygon(ctx,[[-5,2],[-6,0],[-5,-3],[-3,-5],[2,-5],[5,-3],[6,0],[5.5,2],[2.7,2.5]],'#875b3b');
+    polygon(ctx,[[-5,0],[-4.5,-2.5],[-2.6,-4.4],[2,-4.4],[4.6,-2.8],[5.3,-.5],[3,1.2],[-2.8,1.1]],'#f4b943');
+    box(ctx,-2.7,-3.7,3.2,.9,'#ffe298');box(ctx,.5,-3,1.3,1.1,'#a46c39');
+    ctx.restore();
+  }
   function sprite(c,p,kind,frame,item) {
     const pos=c.toCam(p);
     if(pos[1]<1.7||pos[1]>190)return;
@@ -964,7 +1072,7 @@
     else if(kind==='car')car(ctx,Math.round(((item.x||0)+1)*2));
     else if(kind==='scooter')scooter(ctx);
     else if(kind==='mangoTree')mangoTree(ctx,item);
-    else if(kind==='mango')mangoHazard(ctx,item);
+    else if(kind==='mango')mangoHazard(ctx,item,frame.crashAge);
     else if(kind==='stamp')stamp(ctx,frame.time);
     else if(kind==='rider') {
       if(frame.hit>0 && Math.floor(frame.time*11)%2)ctx.globalAlpha=.57;
@@ -1007,9 +1115,10 @@
       if(item.kind==='mango' && item.s<c.d+100)add(item,'mangoTree',item.s,offset);
       if(item.active!==false)add(item,item.kind,item.s,offset);
     }
-    add({},'rider',c.d,(frame.x||0)*laneWidth);
+    if(frame.crashAge==null)add({},'rider',c.d,(frame.x||0)*laneWidth);
     queue.sort((a,b)=>b.depth-a.depth);
     for(const obj of queue) {if(obj.b)paintBuilding(c,obj.b);else if(obj.block)frontage(c,obj.block);else if(obj.shed)scooterShelter(c,obj.shed);else if(obj.kind==='truck')parkedTruck(c,obj.item,frame.time);else sprite(c,obj.p,obj.kind,frame,obj.item);}
+    if(frame.crashAge!=null)crashDebris(c,frame);
     if(frame.hit>0){
       ctx.fillStyle='rgba(217,80,59,'+Math.min(.14,frame.hit*.14)+')';ctx.fillRect(0,0,c.w,c.h);
     }

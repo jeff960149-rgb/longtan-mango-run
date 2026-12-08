@@ -57,17 +57,17 @@
     const tick=document.createElement('i');tick.className='tick';tick.style.left=(stop.s/scene.length*100)+'%';
     get('progress-line').append(tick);ticks.push(tick);
   });
-  const health=[];
-  for(let i=0;i<3;i++){
-    const el=document.createElement('span');el.dataset.i='heart';el.innerHTML=icon('heart');get('hearts').append(el);health.push(el);
-  }
+  const road=get('road'), ridingDescription=road.getAttribute('aria-label');
   let phase='', previousSound;
   function update(e) {
     const d=e.detail, menu=d.phase==='menu', riding=d.phase==='play', pause=d.phase==='pause', end=d.phase==='end';
+    const crashed=d.phase==='crash';
     if (phase!==d.phase) {
       const previous=phase;phase=d.phase;document.body.dataset.phase=phase;
-      get('stage-label').textContent=menu?'校區街景預覽':riding?'騎行中':pause?'暫停中':'本趟成績';
+      get('stage-label').textContent=menu?'校區街景預覽':riding?'騎行中':pause?'暫停中':crashed?'摔車倒地':'本趟成績';
+      road.setAttribute('aria-label',crashed||d.endReason==='crash'?'單車與安全帽倒在路上，像素血跡、肉塊和肢體碎片散落在旁邊':ridingDescription);
       get('play-hud').hidden=menu;get('play-bottom').hidden=menu;
+      get('pause').hidden=!riding;get('info').disabled=crashed;
       get('touch-buttons').hidden=!riding;get('shade').hidden=!(pause||end);
       get('pause-card').hidden=!pause;get('end-card').hidden=!end;
       if (riding && document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -83,12 +83,13 @@
     get('hud-round').textContent='ROUND '+d.round;
     get('home-best').textContent=pad(d.best);get('score').textContent=pad(d.score);
     get('speed').textContent=d.speed;get('dodged').textContent=d.dodged;get('combo').textContent=d.combo;
-    get('hearts').setAttribute('aria-label','剩 '+d.hearts+' 顆心');health.forEach((el,i)=>el.classList.toggle('empty',i>=d.hearts));
+    get('hearts').setAttribute('aria-label','剩 '+d.hearts+' 顆心');
+    get('heart-icon').classList.toggle('empty',d.hearts===0);
     get('route-title').textContent=menu?'龍潭路西段 → 雲科大':d.stamps.length===scene.stops.length?'下一圈・ROUND '+d.nextRound:'下一站・'+d.nextStop;
     get('route-readout').textContent=menu?'1.02 KM':d.distance.toLocaleString()+' / '+d.length.toLocaleString()+' m';
     get('progress').style.width=(d.distance/d.length*100)+'%';
     ticks.forEach((el,i)=>el.classList.toggle('earned',d.stamps.includes(scene.stops[i].name)));
-    const notice=riding?d.notice:'';
+    const notice=riding||crashed?d.notice:'';
     if(get('toast').textContent!==notice) get('toast').textContent=notice;
     if(pause) get('pause-distance').textContent='已完成 '+d.completedLaps+' 圈・累計 '+d.totalDistance.toLocaleString()+' 公尺';
     if(end){
@@ -126,5 +127,5 @@
     button.onpointercancel = release;
     button.onlostpointercapture = release;
   }
-  game.bind(get('road'));
+  game.bind(road);
 })();
