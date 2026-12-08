@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#fff8e9">
+  <meta name="description" content="騎過斗六龍潭路的 31 棟建築，在雲科大沿途集齊三枚地標章。單人像素街機遊戲。">
+  <title>MANGO RUN ｜ 龍潭路地標騎行</title>
+  <link rel="stylesheet" href="ride.css">
+</head>
+<body data-phase="menu">
+  <header class="bar">
+    <div class="bar-inner">
+      <div class="brand"><span class="brand-fruit" data-i="mango"></span><span>LONGTAN <b>ARCADE</b></span></div>
+      <div class="bar-actions">
+        <button id="info" type="button"><span data-i="map"></span> 路線與玩法</button>
+        <button id="sound" type="button" aria-label="關閉音效" aria-pressed="true"><span id="sound-icon" data-i="sound"></span><span class="sound-label">音效</span></button>
+      </div>
+    </div>
+  </header>
+  <main class="console">
+    <div class="intro">
+      <div class="location"><span data-i="pin"></span> 雲林斗六 <i></i> LONGTAN ROAD</div>
+      <h1 class="wordmark" aria-label="Mango Run"><canvas id="wordmark" width="336" height="164" aria-hidden="true"></canvas></h1>
+      <h2>龍潭路地標騎行</h2>
+      <p>騎過龍潭路的 31 棟建築。看見地上黃圈就閃開，小心芒果砸中！</p>
+      <button class="primary" id="start" type="button"><span data-i="play"></span> 開始騎行 <kbd>SPACE</kbd></button>
+      <div class="best-line"><span data-i="trophy"></span> 個人最佳 <strong id="home-best">00000</strong> 分</div>
+    </div>
+    <section class="cabinet" aria-label="龍潭路遊戲畫面">
+      <div class="cab-top"><span><i class="led"></i><b id="stage-label">街景預覽</b></span><span>DOULIU <i class="divider"></i> TAIWAN</span></div>
+      <div id="screen">
+        <canvas id="road" role="img" aria-label="龍潭路建築與單車騎乘畫面"></canvas>
+        <div class="viewport-corners" aria-hidden="true"></div>
+        <div id="play-hud" hidden>
+          <div class="score-chip"><small>分數</small><b id="score">00000</b></div>
+          <div id="hearts" class="hearts" aria-label="三顆心"></div>
+          <button id="pause" type="button" aria-label="暫停"><span data-i="pause"></span></button>
+        </div>
+        <div id="play-bottom" hidden><span class="hud-tag"><span data-i="mango"></span>閃過 <b id="dodged">0</b><i class="divider"></i><b id="combo">0</b> 連閃</span><span class="hud-tag"><b id="speed">0</b> km/h</span></div>
+        <div id="toast" role="status" aria-live="polite"></div>
+        <div id="shade" hidden>
+          <section id="pause-card" class="panel" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
+            <span class="panel-icon" data-i="pause"></span><h2 id="pause-title">騎行暫停</h2><div id="pause-distance"></div>
+            <button class="primary" id="resume" type="button"><span data-i="play"></span> 繼續騎行</button>
+            <button class="flat" data-home type="button">回到起點</button>
+          </section>
+          <section id="end-card" class="panel" role="dialog" aria-modal="true" aria-labelledby="end-title" hidden>
+            <div class="eyebrow" id="result-label"></div><h2 id="end-title"></h2>
+            <div class="total"><strong id="end-score">0</strong> 分</div><div id="result-stats"></div>
+            <div id="stamp-list"></div><button class="primary" id="again" type="button"><span data-i="play"></span> 再騎一趟</button>
+            <button class="flat" data-home type="button">回到起點</button>
+          </section>
+        </div>
+      </div>
+      <div class="routebar"><span class="route-icon" data-i="route"></span><div class="route-read"><div class="route-title"><strong id="route-title">龍潭路西段 → 雲科大</strong><span id="route-readout">1.02 KM</span></div><div id="progress-line"><div id="progress"></div></div></div></div>
+    </section>
+    <div id="touch-buttons" hidden><button type="button" data-steer="-1" aria-label="向左移動">◀ 左</button><button type="button" data-steer="1" aria-label="向右移動">右 ▶</button></div>
+  </main>
+  <footer class="foot"><div><span class="keyboard"><kbd>←</kbd><kbd>→</kbd> 或 A / D</span><span class="phone-instruction">手機左右拖曳</span>轉向</div><div><kbd>ESC</kbd> 暫停</div><div class="route-meta"><span data-i="flag"></span> 3 枚地標章</div></footer>
+  <dialog id="instructions">
+    <div class="info-head"><span class="eyebrow">LONGTAN ROAD</span><button id="close-info" type="button" aria-label="關閉">✕</button></div>
+    <h2>路線與玩法</h2><p>用 ← →、A / D 或左右拖曳轉向。路面出現黃圈時，芒果即將砸下，落地後就能騎過。閃過落果可加分，被砸到或撞車會扣一顆心。經過以下三棟建築就能集章。</p>
+    <ol id="stop-guide"></ol>
+    <p class="sources">31 棟建築依地圖輪廓繪製。建築高度為估算，外牆配色與門窗為遊戲美術。道路與建築資料 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap 貢獻者</a>（ODbL）、<a href="https://docs.overturemaps.org/attribution/#buildings" target="_blank" rel="noopener">Overture Maps</a> 與 <a href="https://doi.org/10.5281/zenodo.8174931" target="_blank" rel="noopener">Qian Shi 等人</a>（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>）。</p>
+  </dialog>
+  <script src="blocks.js"></script>
+  <script src="scene.js"></script>
+  <script src="play.js"></script>
+  <script src="interface.js"></script>
+</body></html>
