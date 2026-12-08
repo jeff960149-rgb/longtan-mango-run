@@ -66,7 +66,7 @@
     const d=e.detail, menu=d.phase==='menu', riding=d.phase==='play', pause=d.phase==='pause', end=d.phase==='end';
     if (phase!==d.phase) {
       const previous=phase;phase=d.phase;document.body.dataset.phase=phase;
-      get('stage-label').textContent=menu?'街景預覽':riding?'騎行中':pause?'暫停中':'本趟成績';
+      get('stage-label').textContent=menu?'校區街景預覽':riding?'騎行中':pause?'暫停中':'本趟成績';
       get('play-hud').hidden=menu;get('play-bottom').hidden=menu;
       get('touch-buttons').hidden=!riding;get('shade').hidden=!(pause||end);
       get('pause-card').hidden=!pause;get('end-card').hidden=!end;
@@ -107,9 +107,17 @@
   get('close-info').onclick=()=>dialog.close();
   dialog.addEventListener('keydown',e=>e.stopPropagation());
   dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
-  document.querySelectorAll('[data-steer]').forEach(button=>{
-    button.onpointerdown=e=>{if(e.button!==0)return; e.preventDefault();button.setPointerCapture(e.pointerId);game.steer(Number(button.dataset.steer));};
-    button.onlostpointercapture=button.onpointercancel=button.onpointerup=()=>game.steer(0);
-  });
+  for (const button of document.querySelectorAll('[data-steer]')) {
+    button.onpointerdown = event => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      button.setPointerCapture(event.pointerId);
+      game.steer(Number(button.dataset.steer), event.pointerId);
+    };
+    const release = event => game.steer(0, event.pointerId);
+    button.onpointerup = release;
+    button.onpointercancel = release;
+    button.onlostpointercapture = release;
+  }
   game.bind(get('road'));
 })();

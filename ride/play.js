@@ -5,9 +5,17 @@
   const bestKey = 'mangoRun.longtanRide.v1.best.dodge';
   const soundKey = 'mangoRun.longtanRide.v1.muted';
   const heldKeys = new Set();
+  const buttons = new Map();
+  // Original MANGO RUN uses ±2.98 world units. This scene uses ±1.
+  const roadLimit = 2.98;
+  const lateralSpeed = 7.3 / roadLimit;
+  // Sum the original 60 Hz end-of-frame velocity samples over any interval.
+  // These constants preserve that travel curve at every display refresh rate.
+  const travelFactor = {};
+  for (const response of [17, 23, 36]) travelFactor[response] = 1 / (60 * Math.expm1(response / 60));
   let canvas, scene, phase = 'menu', run, audio;
   let lastTime = 0, lastUi = -1, idleTime = 0, preview, needsPaint = true;
-  let buttonDirection = 0, direction = 0, holdTime = 0, targetX = 0, drag = null;
+  let targetX = null, drag = null;
 
   function read(key) {
     try { return window.localStorage.getItem(key); } catch { return null; }
@@ -77,7 +85,7 @@
   }
 
   function freshRun() {
-    return { distance: 0, x: 0, speed: 0, time: 0, hit: 0, grace: 0, bonus: 0,
+    return { distance: 0, x: 0, vx: 0, speed: 0, time: 0, hit: 0, grace: 0, bonus: 0,
       hearts: 3, dodged: 0, combo: 0, stamps: [], objects: makeObjects(), won: false,
       rank: '', notice: '', noticeUntil: 0, newBest: false };
   }
@@ -106,34 +114,44 @@
   }
 
   function clearSteering() {
-    heldKeys.clear();
-    buttonDirection = direction = holdTime = 0;
-    targetX = run ? run.x : 0;
+    const capture = drag?.id;
     drag = null;
-  }
-
-  function changeDirection() {
-    const right = heldKeys.has('ArrowRight') || heldKeys.has('KeyD');
-    const left = heldKeys.has('ArrowLeft') || heldKeys.has('KeyA');
-    const next = buttonDirection || (Number(right) - Number(left));
-    if (next === direction) return;
-    direction = next;
-    holdTime = 0;
-    if (direction) {
-      // A brief press reaches one lane. A held press continues across the road.
-      const nextLane = direction > 0
-        ? lanes.find(lane => lane > run.x + 0.12)
-        : [...lanes].reverse().find(lane => lane < run.x - 0.12);
-      targetX = nextLane ?? direction;
+    if (capture !== undefined && canvas?.hasPointerCapture?.(capture)) {
+      canvas.releasePointerCapture(capture);
     }
+    heldKeys.clear();
+    buttons.clear();
+    targetX = null;
+    if (run) run.vx = 0;
   }
 
   function drive(dt) {
-    if (direction) {
-      holdTime += dt;
-      if (holdTime > 0.24) targetX = direction;
+    let left = heldKeys.has('ArrowLeft') || heldKeys.has('KeyA');
+    let right = heldKeys.has('ArrowRight') || heldKeys.has('KeyD');
+    for (const sign of buttons.values()) {
+      if (sign < 0) left = true;
+      if (sign > 0) right = true;
     }
-    run.x += clamp(targetX - run.x, -3.8 * dt, 3.8 * dt);
+
+    if (drag) {
+      drag.held += dt;
+      if (!drag.moved && drag.held >= 0.14) {
+        if (drag.side < 0) left = true;
+        else right = true;
+        targetX = null;
+      }
+    }
+    const followingPointer = targetX !== null && (drag?.moved || !(left || right));
+    const wanted = followingPointer
+      ? clamp((targetX - run.x) * 15, -lateralSpeed, lateralSpeed)
+      : (Number(right) - Number(left)) * lateralSpeed;
+    const response = followingPointer ? 36 : wanted ? 17 : 23;
+    const delta = -Math.expm1(-response * dt);
+    const oldVelocity = run.vx;
+    run.vx += (wanted - oldVelocity) * delta;
+    const travel = wanted * dt + (oldVelocity - wanted) * delta * travelFactor[response];
+    run.x = clamp(run.x + travel, -1, 1);
+    if (Math.abs(run.x) === 1 && Math.sign(run.vx) === Math.sign(run.x)) run.vx = 0;
   }
 
   function finish(won) {
@@ -248,17 +266,19 @@
     else if (run.time - lastUi >= 0.065) emit();
   }
 
+  const previewStart = 780;
+
   function tick(now) {
     const dt = lastTime ? clamp((now - lastTime) / 1000, 0, 0.09) : 0;
     lastTime = now;
     if (phase === 'play') {
       // Keep collision windows intact on slower displays.
-      const steps = Math.max(1, Math.ceil(dt * 60));
+      const steps = Math.max(1, Math.ceil(dt * 120 - 1e-8));
       for (let i = 0; i < steps && phase === 'play'; i++) update(dt / steps);
     }
     if (phase === 'menu') {
       idleTime += dt;
-      preview.distance = 222 + (idleTime * preview.speed) % 70;
+      preview.distance = previewStart + (idleTime * preview.speed) % 70;
       for (const item of preview.objects) {
         if (item.kind !== 'mango') continue;
         projectMango(item, preview.distance, preview.speed);
@@ -267,7 +287,7 @@
       preview.time = idleTime;
       scene.draw(canvas, preview);
     } else if (phase === 'play' || needsPaint) {
-      scene.draw(canvas, {distance: run.distance, x: run.x, speed: run.speed,
+      scene.draw(canvas, {distance: run.distance, x: run.x, steerLean: run.vx / lateralSpeed, speed: run.speed,
         time: run.time, objects: run.objects, phase, hit: run.hit});
     }
     needsPaint = false;
@@ -315,10 +335,14 @@
     emit();
   }
 
-  function steer(value) {
+  function steer(value, pointerId = 'button') {
     if (phase !== 'play') return;
-    buttonDirection = Math.sign(value) || 0;
-    changeDirection();
+    if (value) {
+      buttons.set(pointerId, Math.sign(value));
+      targetX = null;
+    } else {
+      buttons.delete(pointerId);
+    }
   }
 
   function onKey(event) {
@@ -337,31 +361,36 @@
     } else if (phase === 'play' && ['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(event.code)) {
       event.preventDefault();
       heldKeys.add(event.code);
-      changeDirection();
+      targetX = null;
     }
   }
 
   function touchStart(event) {
     if (phase !== 'play' || event.button !== 0 || drag) return;
+    event.preventDefault();
     const box = canvas.getBoundingClientRect();
-    drag = {id: event.pointerId, first: event.clientX, pos: run.x, width: box.width,
-      tapDirection: event.clientX < box.left + box.width / 2 ? -1 : 1, moved: false};
+    const side = event.clientX < box.left + box.width / 2 ? -1 : 1;
+    drag = {id: event.pointerId, origin: event.clientX, startX: run.x, side,
+      span: Math.max(1, Math.min(box.width * 0.78, box.height * 0.58)), held: 0, moved: false};
+    targetX = clamp(run.x + side * 0.24 / roadLimit, -1, 1);
     canvas.setPointerCapture?.(event.pointerId);
   }
 
   function touchMove(event) {
     if (!drag || event.pointerId !== drag.id) return;
-    const delta = event.clientX - drag.first;
-    if (Math.abs(delta) < 5 && !drag.moved) return;
+    const pixels = event.clientX - drag.origin;
+    if (Math.abs(pixels) < 4 && !drag.moved) return;
     drag.moved = true;
-    targetX = clamp(drag.pos + delta / Math.max(60, drag.width * 0.31), -1, 1);
+    targetX = clamp(drag.startX + 2 * pixels / drag.span, -1, 1);
   }
 
   function touchEnd(event) {
     if (!drag || event.pointerId !== drag.id) return;
-    if (!drag.moved && event.type === 'pointerup') {
-      steer(drag.tapDirection);
-      steer(0);
+    if (event.type !== 'pointerup') {
+      targetX = null;
+      run.vx = 0;
+    } else if (!drag.moved && drag.held < 0.14) {
+      targetX = clamp(drag.startX + drag.side * 1.02 / roadLimit, -1, 1);
     }
     drag = null;
   }
@@ -372,10 +401,10 @@
     if (!scene || !target) throw new Error('龍潭路場景載入失敗');
     canvas = target;
     run = freshRun();
-    preview = {distance: 222, x: 0, speed: 7.5, time: 0, phase: 'menu', hit: 0, objects: [
-      {kind: 'mango', s: 231, x: lanes[0]}, {kind: 'mango', s: 257, x: lanes[2]},
-      {kind: 'mango', s: 283, x: lanes[0]}, {kind: 'scooter', s: 248, x: lanes[0], active: true},
-      {kind: 'car', s: 279, x: lanes[2], active: true}
+    preview = {distance: previewStart, x: 0, steerLean: 0, speed: 7.5, time: 0, phase: 'menu', hit: 0, objects: [
+      {kind: 'mango', s: previewStart + 9, x: lanes[0]}, {kind: 'mango', s: previewStart + 35, x: lanes[2]},
+      {kind: 'mango', s: previewStart + 61, x: lanes[0]}, {kind: 'scooter', s: previewStart + 26, x: lanes[0], active: true},
+      {kind: 'car', s: previewStart + 57, x: lanes[2], active: true}
     ]};
     canvas.style.touchAction = 'none';
     canvas.addEventListener('pointerdown', touchStart);
@@ -384,9 +413,7 @@
     canvas.addEventListener('pointercancel', touchEnd);
     canvas.addEventListener('lostpointercapture', touchEnd);
     window.addEventListener('keydown', onKey);
-    window.addEventListener('keyup', event => {
-      if (heldKeys.delete(event.code)) changeDirection();
-    });
+    window.addEventListener('keyup', event => heldKeys.delete(event.code));
     window.addEventListener('blur', pause);
     window.addEventListener('resize', () => { needsPaint = true; });
     document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
