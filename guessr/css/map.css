@@ -1,12 +1,12 @@
 .campus-map {
-  --cm-ink: #142c3c;
-  --cm-orange: #ef783e;
-  --cm-jade: #007d71;
+  --cm-ink: #1c1d1a;
+  --cm-orange: #d8432b;
+  --cm-jade: #1d5c63;
   position: relative;
   min-width: 0;
   isolation: isolate;
   overflow: hidden;
-  background: #dce3da;
+  background: #e6e4da;
   border-radius: inherit;
 }
 .cm-viewport {
@@ -18,13 +18,11 @@
   -webkit-user-select: none;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  background-color: #dce3da;
-  background-image: radial-gradient(#b9c6bc 0.8px, transparent 0.9px);
-  background-size: 8px 8px;
+  background-color: #e6e4da;
 }
 .campus-map[data-interactive="true"] .cm-viewport { cursor: crosshair; }
 .campus-map[data-dragging="true"] .cm-viewport { cursor: grabbing; }
-.cm-viewport:focus-visible { outline: 3px solid #e48541; outline-offset: -3px; }
+.cm-viewport:focus-visible { outline: 3px solid #d8432b; outline-offset: -3px; }
 .cm-image {
   position: absolute; top: 0; left: 0;
   display: block; max-width: none; max-height: none; margin: 0;
@@ -36,8 +34,8 @@
   pointer-events: none; overflow: visible;
 }
 .cm-line-halo, .cm-line { fill: none; stroke-linecap: round; }
-.cm-line-halo { stroke: #fffdf5; stroke-width: 5; }
-.cm-line { stroke: #24404b; stroke-width: 2.5; stroke-dasharray: 5 5; }
+.cm-line-halo { stroke: #fffdf5; stroke-width: 6; }
+.cm-line { stroke: #1c1d1a; stroke-width: 2.5; stroke-dasharray: 2 6; }
 .cm-marker, .cm-cursor { position: absolute; pointer-events: none; box-sizing: border-box; }
 .cm-marker {
   width: 24px; height: 28px; transform: translate(-50%, -100%);
@@ -57,11 +55,11 @@
 }
 .cm-guess i::after {
   content: ""; position: absolute; left: 5px; top: 5px;
-  width: 6px; height: 6px; border-radius: 50%; background: #64351f;
+  width: 6px; height: 6px; border-radius: 50%; background: #fff9ea;
 }
 .cm-answer i {
   height: 24px; width: 3px; left: 10px; bottom: 0; border-radius: 1px;
-  background: #173c3d; box-shadow: -1px 0 #fffdf3, 1px 0 #fffdf3;
+  background: #1c1d1a; box-shadow: -1px 0 #fffdf3, 1px 0 #fffdf3;
 }
 .cm-answer i::after {
   content: ""; position: absolute; left: 2px; top: 0; width: 16px; height: 13px;
@@ -71,6 +69,25 @@
 .campus-map[data-close-pins="true"] .cm-guess i { left: -6px; }
 .campus-map[data-close-pins="true"] .cm-answer i { transform-origin: bottom; transform: rotate(12deg); }
 .cm-marker[data-edge="top"] { transform: translate(-50%,0) rotate(180deg); }
+/* After a reveal each pin carries a short tag, so nobody has to read a legend. */
+.campus-map[data-revealed="true"] .cm-marker::before {
+  content: attr(data-tag); position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%);
+  padding: 2px 7px; border-radius: 999px; white-space: nowrap;
+  font: 700 12px/1.35 "PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+  color: #fff; background: var(--cm-orange); box-shadow: 0 1px 3px #0003;
+}
+.campus-map[data-revealed="true"] .cm-answer::before { background: var(--cm-jade); }
+.campus-map[data-close-pins="true"] .cm-guess::before { transform: translateX(-110%); }
+.campus-map[data-close-pins="true"] .cm-answer::before { transform: translateX(10%); }
+.cm-marker[data-edge="top"]::before { transform: translateX(-50%) rotate(180deg); }
+.cm-gap {
+  position: absolute; z-index: 1; transform: translate(-50%, -50%); pointer-events: none;
+  padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+  font: 750 13px/1.3 "PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;
+  font-variant-numeric: tabular-nums; color: #1c1d1a; background: #fffdf6; border: 1.5px solid #1c1d1a;
+  box-shadow: 0 2px 6px #0002;
+}
+.cm-gap[hidden] { display: none !important; }
 .cm-cursor {
   width: 21px; height: 21px; border: 2px solid #28464d; border-radius: 50%;
   box-shadow: 0 0 0 1px #fffdf7; transform: translate(-50%, -50%);
@@ -83,16 +100,16 @@
 .cm-cursor::after { width: 1px; height: 27px; }
 .cm-controls {
   position: absolute; right: 8px; top: 8px; display: grid; gap: 2px;
-  padding: 2px; border: 1px solid #21354177; border-radius: 5px;
-  box-shadow: 0 2px 6px #233a452c; background: #f7f9eeea;
+  padding: 2px; border: 1px solid #1c1d1a33; border-radius: 8px;
+  box-shadow: 0 2px 6px #0000001f; background: #fffdf6ee;
 }
 .cm-controls button {
   display: grid; place-items: center; width: 29px; height: 29px; padding: 0;
-  color: var(--cm-ink); background: #f9faef; border: 0; border-radius: 3px;
+  color: var(--cm-ink); background: transparent; border: 0; border-radius: 6px;
   font: 600 22px/1 system-ui,sans-serif; cursor: pointer; touch-action: manipulation;
 }
-.cm-controls button:hover:not(:disabled){background:#dbe8df}
-.cm-controls button:focus-visible{outline:2px solid #e77a3f;outline-offset:0}
+.cm-controls button:hover:not(:disabled){background:#ebe7dc}
+.cm-controls button:focus-visible{outline:2px solid #d8432b;outline-offset:0}
 .cm-controls button:disabled{opacity:.42;cursor:default}
 .cm-fit-icon {
   width: 13px; height: 13px; display: block; color: currentColor;
@@ -119,4 +136,4 @@
   position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
   clip-path:inset(50%);white-space:nowrap;border:0;
 }
-@media(pointer:coarse){.cm-controls button{width:34px;height:34px}}
+@media(pointer:coarse){.cm-controls button{width:40px;height:40px}}
